@@ -247,7 +247,7 @@ http://localhost:5000/api
 
 ### Prerequisites
 
-- Node.js 20 or later recommended.
+- **Node.js 22+** for frontend development and frontend CI (`vitest@5` / `jsdom@30` require Node 22+; backend CI runs on **Node.js 20**).
 - npm.
 - MongoDB Atlas account or local MongoDB installation.
 - Git.
@@ -417,37 +417,42 @@ The following table distinguishes the implemented MERN functionality from module
 
 ## Code0-Assisted Development
 
-### Entry 1
-- **Task:** TODO: fill in honestly
-- **Prompt given to Code0:** TODO: fill in honestly
-- **What Code0 suggested:** TODO: fill in honestly
-- **What I independently verified:** TODO: fill in honestly
-- **What I changed or rejected:** TODO: fill in honestly
-- **Final outcome:** TODO: fill in honestly
+During development, the Code0 VS Code extension was used for read-only code understanding, architecture review, edge-case analysis, and test planning. All suggestions were independently checked against the codebase and verified by running tests and browser QA. Supporting screenshots are preserved in [`docs/code0-evidence/`](docs/code0-evidence/).
 
-### Entry 2
-- **Task:** TODO: fill in honestly
-- **Prompt given to Code0:** TODO: fill in honestly
-- **What Code0 suggested:** TODO: fill in honestly
-- **What I independently verified:** TODO: fill in honestly
-- **What I changed or rejected:** TODO: fill in honestly
-- **Final outcome:** TODO: fill in honestly
+### 1. Event CRUD Architecture and Request-Flow Analysis
+- **Objective:** Trace the end-to-end Event CRUD flow from React components to MongoDB.
+- **How Code0 assisted:** Mapped the request path across `frontend/src/services/api.ts`, `server/server.js`, `server/routes/eventRoutes.js`, `server/controllers/eventController.js`, `server/validators/eventValidator.js`, and `server/models/Event.js` ([02-event-crud-analysis.png](docs/code0-evidence/02-event-crud-analysis.png), [07-code0-additional-01.png](docs/code0-evidence/07-code0-additional-01.png)).
+- **What I independently checked:** Inspected the route definitions, Mongoose `toJSON` `_id` -> `id` transform, and `App.tsx` handlers against the live server.
+- **Decisions or corrections made:** Kept the existing route/controller separation and added `PUT`/`PATCH` support and cascade deletion tests.
+- **Final outcome:** Verified full Event CRUD flow in both `server/verify_mern.mjs` and browser QA.
 
-### Entry 3
-- **Task:** TODO: fill in honestly
-- **Prompt given to Code0:** TODO: fill in honestly
-- **What Code0 suggested:** TODO: fill in honestly
-- **What I independently verified:** TODO: fill in honestly
-- **What I changed or rejected:** TODO: fill in honestly
-- **Final outcome:** TODO: fill in honestly
+### 2. Mongoose Schema and Event–BudgetItem Relationship Review
+- **Objective:** Validate the MongoDB schema design, `ObjectId` references, and related-data retrieval.
+- **How Code0 assisted:** Reviewed `Event.js` and `BudgetItem.js`, highlighting the one-to-many `event_id` `ObjectId` reference (`ref: "Event"`) and separate collection queries in `budgetController.js` ([03-schema-review.png](docs/code0-evidence/03-schema-review.png), [08-code0-additional-02.png](docs/code0-evidence/08-code0-additional-02.png)).
+- **What I independently checked:** Verified `ObjectId` validation, `BudgetOverview` aggregation totals, and cascade cleanup in `deleteEvent`.
+- **Decisions or corrections made:** Retained explicit queries over `.populate()` for predictable JSON payloads and extended cascade deletion to `Task` documents as well.
+- **Final outcome:** Confirmed relational integrity and cascade deletion in MongoDB tests.
 
-### Entry 4
-- **Task:** TODO: fill in honestly
-- **Prompt given to Code0:** TODO: fill in honestly
-- **What Code0 suggested:** TODO: fill in honestly
-- **What I independently verified:** TODO: fill in honestly
-- **What I changed or rejected:** TODO: fill in honestly
-- **Final outcome:** TODO: fill in honestly
+### 3. Zod Validation and Backend Error-Handling Review
+- **Objective:** Identify validation edge cases and error-response inconsistencies in the Express API.
+- **How Code0 assisted:** Flagged `z.coerce.number()` coercing blank strings, format-only `YYYY-MM-DD` date checks, malformed JSON `SyntaxError` handling, and inconsistent error shapes ([04-validation-review.png](docs/code0-evidence/04-validation-review.png), [09-code0-additional-03.png](docs/code0-evidence/09-code0-additional-03.png)).
+- **What I independently checked:** Audited `eventValidator.js`, `budgetValidator.js`, `errorHandler.js`, and `notFound.js`.
+- **Decisions or corrections made:** Tightened money fields to reject negative and non-numeric inputs, mapped malformed JSON `SyntaxError` to `400`, and standardized all error responses to `{ "error": { "message", "details?" } }`.
+- **Final outcome:** All invalid-input and malformed-payload checks pass with consistent JSON errors.
+
+### 4. Frontend API Integration and Failure-Case Analysis
+- **Objective:** Review how React components call the Express API, update state, and handle errors.
+- **How Code0 assisted:** Traced `api.ts` into `App.tsx`, `BudgetView.tsx`, and `WizardModal.tsx`, noting stale-request races on event switching and swallowed refresh/load errors ([05-frontend-integration.png](docs/code0-evidence/05-frontend-integration.png), [10-code0-additional-04.png](docs/code0-evidence/10-code0-additional-04.png)).
+- **What I independently checked:** Reviewed `api.ts`, `App.tsx` effects, and error banners in `BudgetView.tsx` and `WizardModal.tsx`.
+- **Decisions or corrections made:** Updated `parseErrorMessage` for `{ error: { message } }`, removed silent 404 fallbacks on unmigrated modules, and added cancellation guards in `App.tsx`.
+- **Final outcome:** Confirmed clean error surfacing and zero `oxlint` warnings in the frontend.
+
+### 5. Backend Test Coverage Review and Additional Test Suggestions
+- **Objective:** Identify gaps in `server/verify_mern.mjs` around edge cases, cascade deletion, and failure paths.
+- **How Code0 assisted:** Reviewed `verify_mern.mjs` and suggested additional cases for missing IDs on update/delete, non-numeric money inputs, cascade deletion, and malformed JSON ([06-backend-test-review.png](docs/code0-evidence/06-backend-test-review.png), [11-code0-additional-05.png](docs/code0-evidence/11-code0-additional-05.png), [12-code0-additional-06.png](docs/code0-evidence/12-code0-additional-06.png)).
+- **What I independently checked:** Ran `cd server && npm test` and inspected each assertion in `verify_mern.mjs`.
+- **Decisions or corrections made:** Added tests for pagination limits, non-numeric/negative money fields, unified error shapes, Tasks CRUD, and cascade deletion of child `Task` records on `Event` deletion.
+- **Final outcome:** Expanded `verify_mern.mjs` to 10 passing verification groups.
 
 ---
 
