@@ -8,7 +8,7 @@ export type IdeaKind = "decor" | "menu" | "entertainment" | "invites" | "gifts";
 export type IdeaEffort = "low" | "medium" | "high";
 
 export interface Event {
-  id: number;
+  id: string;
   type: EventType;
   title: string;
   date: string;
@@ -22,8 +22,8 @@ export interface Event {
 }
 
 export interface BudgetItem {
-  id: number;
-  event_id: number;
+  id: string;
+  event_id: string;
   category: string;
   planned: number;
   actual: number;
@@ -32,7 +32,7 @@ export interface BudgetItem {
 }
 
 export interface BudgetOverview {
-  event_id: number;
+  event_id: string;
   total_budget: number;
   planned_total: number;
   actual_total: number;
@@ -43,8 +43,8 @@ export interface BudgetOverview {
 }
 
 export interface Task {
-  id: number;
-  event_id: number;
+  id: string;
+  event_id: string;
   title: string;
   due_date: string;
   category: string;
@@ -53,8 +53,8 @@ export interface Task {
 }
 
 export interface Vendor {
-  id: number;
-  event_id: number;
+  id: string;
+  event_id: string;
   category: string;
   name: string;
   contact?: string;
@@ -65,15 +65,15 @@ export interface Vendor {
 }
 
 export interface VendorAiGuidance {
-  vendor_id: number;
+  vendor_id: string;
   category: string;
   questions_to_ask: string[];
   red_flags: string[];
 }
 
 export interface Idea {
-  id: number;
-  event_id: number;
+  id: string;
+  event_id: string;
   kind: IdeaKind;
   title: string;
   description: string;

@@ -1,177 +1,219 @@
-# 🪔 Utsavly — GenAI Event Planning Assistant
+# Utsavly — MERN Event Planning Studio
 
-> **Utsavly** is a production-grade GenAI planning assistant purpose-built for Indian celebrations: **Weddings, Birthdays, and Community Festivals**. Built with an India-first architecture (INR default, regional cultural traditions, contingency cushions, and backward-scheduled muhurat milestones).
-> 
-> Inspired by the craft of Linear, Stripe, and Notion Calendar — strictly avoiding template AI aesthetics.
+**Utsavly** is a full-stack MERN (**MongoDB + Express + React + Node.js**) web application for planning Indian celebrations (**Weddings**, **Birthdays**, and **Community Festivals**).
 
 ---
 
-## ⚡ 3-Command Setup
+## Tech Stack
 
-Get the full stack running locally with seeded demo data in 3 commands:
-
-```bash
-# 1. Install backend dependencies and seed database with 3 demo events
-pip install -r requirements.txt && python seed.py
-
-# 2. Install frontend dependencies
-cd frontend && npm install
-
-# 3. Start development servers
-# Terminal A (Backend FastAPI on :8000):
-python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000
-# Terminal B (Frontend Vite React on :5173):
-cd frontend && npm run dev
-```
-
-Visit **http://localhost:5173** to launch Utsavly.
-
-*(Note: Utsavly runs out-of-the-box with deterministic mock engines or with live Gemini by configuring `GEMINI_API_KEY` in `.env`).*
+- **Frontend:** React 19 + TypeScript + Vite + Tailwind CSS + Recharts + Lucide Icons
+- **Backend:** Node.js + Express.js + Zod (request validation)
+- **Database:** MongoDB (MongoDB Atlas or local MongoDB) + Mongoose ODM
 
 ---
 
-## 🎨 Theme & Design System (Section 5 Spec)
+## Implemented Features
 
-- **Default Theme:** Dark theme (near-black `#0B0A10`, surface `#14121C`, electric purple `#7C3AED`, neon yellow CTA `#FACC15`).
-- **Light Theme:** Warm cream (`#FFF8EC`, surface `#FFFFFF`, amber CTA `#F59E0B`, warm orange `#EA580C`).
-- **Typography:**
-  - **Headings:** Plus Jakarta Sans (600/700/800) with tight tracking (`-0.02em`).
-  - **Body / UI:** DM Sans (400/500/600).
-  - **Numbers / Currency:** `tabular-nums` alignment for financial ledgers and countdowns.
-- **Layout & Alignment:**
-  - Strict 8px spacing scale (4, 8, 12, 16, 24, 32, 48, 64).
-  - Container: `max-w-7xl mx-auto px-4 sm:px-6 lg:px-8`.
-  - Desktop: Fixed sidebar (264px) + top bar (64px). Mobile: Bottom navigation bar (56px).
-  - Interactive elements: 44px height, 12px border radius, 180ms cubic-bezier transition.
-
----
-
-## 📸 Screenshots & UI Tour
-
-| View | Theme | Description |
-|---|---|---|
-| **Landing Hero** | Dark | Bento grid of four pillars, left-aligned hero with real product preview mock. |
-| **Landing Hero** | Light | Warm cream palette with amber CTA and high-contrast typography. |
-| **Dashboard** | Dark | Countdown, ₹1.2L contingency cushion, milestone progress, and Health Score Index. |
-| **Dashboard** | Light | High-contrast amber/orange metric cards with tabular numbers. |
-| **AI Budget** | Dark | Recharts category allocation donut, editable ledger, and overspend warnings. |
-| **AI Budget** | Light | Clean financial ledger with tabular INR numbers and contingency cushion. |
-| **Timeline** | Dark | Backward-planned milestones, Kanban & List views, and date-shift simulator. |
-| **Timeline** | Light | Drag-friendly Kanban cards with 4px hover lift. |
-| **Vendor Directory** | Dark | Quotes, advance payments, balance tracking, and AI contract clause screening. |
-| **Personalized Ideas** | Dark | High-contrast category filter chips and one-click "Add to Plan" budget sync. |
-| **Planner Copilot** | Dark | Sandboxed slide-over panel with 3 allowlisted tool actions. |
-| **Setup Wizard** | Dark | Modal step-form with 44px inputs, 8px label spacing, and cultural tradition selector. |
+- **Event Management (CRUD):**
+  - Create, list, view, update, and delete events (`wedding`, `birthday`, `community`) with MongoDB `ObjectId` identifiers.
+  - Cascade deletion of associated budget items when an event is deleted.
+  - Frontend Setup Wizard (`WizardModal`) and Event Switcher (`Header`) wired to the Express API.
+- **Budget Management (CRUD + Aggregation):**
+  - Create, read, update, and delete budget items linked to an `Event` via `event_id` (`ObjectId` ref).
+  - Live `BudgetOverview` aggregation (`planned_total`, `actual_total`, `contingency_amount`, `contingency_percentage`, `is_overspend`, and per-item `percentage`).
+  - Deterministic `Auto-Balance` budget split (`POST /api/events/:id/budget/generate`) and interactive `BudgetView` + `WhatIfSimulator` in the frontend.
+- **Validation & Error Handling:**
+  - Zod schema validation for event and budget payloads.
+  - `ObjectId` format validation (`400 Bad Request`), missing resource handling (`404 Not Found`), and centralised error middleware.
+- **Health Check:**
+  - `GET /api/health` reporting Express service status and live Mongoose connection state.
 
 ---
 
-## 🏛️ System Architecture & Folder Map
+## Architecture
 
-```
-pw/
-├── backend/
-│   ├── main.py                 # FastAPI application, CORS, routers initialization
-│   ├── config.py               # Pydantic Settings (APP_NAME, GEMINI_API_KEY, AI_MOCK)
-│   ├── database.py             # SQLite engine & session management
-│   ├── models.py               # SQLAlchemy models (Event, BudgetItem, Task, Vendor, Idea)
-│   ├── schemas.py              # Pydantic V2 schemas with strict validations
-│   ├── services/
-│   │   └── ai_service.py       # Gemini GenAI service + realistic Indian mock generator
-│   └── routers/
-│       ├── events.py           # Event creation wizard, switcher, date reschedule
-│       ├── budget.py           # Budget items CRUD, ledger balance, overspend detector
-│       ├── timeline.py         # Task status updates, backward date scheduling
-│       ├── vendors.py          # Vendor registry, payments, contract audit modal
-│       ├── ideas.py            # Idea generator and "Add to Plan" toggle
-│       ├── health.py           # Deterministic 0-100 Event Health Score & Smart Alerts
-│       └── copilot.py          # Sandboxed Copilot with 3 allowlisted tool actions
+```text
+mern utsavly/
+├── server/
+│   ├── config/
+│   │   └── db.js                  # Mongoose MongoDB connection helper
+│   ├── controllers/
+│   │   ├── eventController.js     # Event CRUD + cascade budget cleanup
+│   │   └── budgetController.js    # Budget CRUD, overview aggregation & auto-balance
+│   ├── middleware/
+│   │   ├── errorHandler.js        # Centralised Zod, Mongoose & ApiError handler
+│   │   └── notFound.js            # 404 route handler
+│   ├── models/
+│   │   ├── Event.js               # Mongoose Event schema
+│   │   └── BudgetItem.js          # Mongoose BudgetItem schema (ref: Event)
+│   ├── routes/
+│   │   ├── eventRoutes.js         # /api/events routes
+│   │   └── budgetRoutes.js        # /api/budget routes
+│   ├── validators/
+│   │   ├── eventValidator.js      # Zod schemas for Event payloads
+│   │   └── budgetValidator.js     # Zod schemas for BudgetItem payloads
+│   ├── package.json
+│   └── server.js                  # Express app setup and server entrypoint
 ├── frontend/
 │   ├── src/
-│   │   ├── components/
-│   │   │   ├── Navbar.tsx            # Fixed 264px desktop sidebar & 56px mobile nav
-│   │   │   ├── Header.tsx            # 64px header, event switcher, theme toggle
-│   │   │   ├── LandingPage.tsx       # Linear-style hero, bento grid, and feature walk
-│   │   │   ├── DashboardView.tsx     # Overview dashboard with equal-height metric cards
-│   │   │   ├── BudgetView.tsx        # Budget ledger, Recharts breakdown, overspend alerts
-│   │   │   ├── TimelineView.tsx      # List & Kanban boards with date shift reschedule
-│   │   │   ├── VendorsView.tsx       # Vendor quotes, advance disbursements, AI audit
-│   │   │   ├── IdeasView.tsx         # Category filter chips & one-click plan sync
-│   │   │   ├── WhatIfSimulator.tsx   # Local client-side budget & guest slider simulator
-│   │   │   ├── HealthScoreCard.tsx   # Event health gauge & active alert notifications
-│   │   │   ├── CopilotSlideOver.tsx  # Sandboxed Copilot slide-over panel
-│   │   │   ├── WizardModal.tsx       # Setup wizard with 44px inputs & validation
-│   │   │   ├── EmptyState.tsx        # High-contrast tokenized empty state
-│   │   │   └── SkeletonLoader.tsx    # Accessible shimmer skeleton loader
-│   │   ├── services/
-│   │   │   └── api.ts                # Typed fetch API client
-│   │   ├── tests/
-│   │   │   ├── unit.test.ts          # Vitest unit test suite (3/3 passing)
-│   │   │   ├── e2e.runner.js         # Playwright E2E full user flow (100% passing)
-│   │   │   └── axe_audit.js          # Axe-core WCAG 2.1 AA automated audit (0 violations)
-│   │   ├── types/
-│   │   │   └── index.ts              # Shared TypeScript data models
-│   │   ├── App.tsx                   # Main root view with dark mode & event state
-│   │   ├── index.css                 # Section 5.1 CSS tokens & micro-animations
-│   │   └── main.tsx                  # Vite React entry point
-│   ├── package.json
-│   ├── vite.config.ts
-│   └── tsconfig.json
-├── tests/
-│   └── test_api.py             # Pytest backend API and business logic suite (6/6 passing)
-├── seed.py                     # Populates 3 realistic Indian demo celebrations
-├── requirements.txt            # Python dependencies (pip-audit clean)
-├── .env.example                # Sample environment template
-└── AUDIT.md                    # Quality, test, accessibility, and Lighthouse audit
+│   │   ├── components/            # React UI views (Dashboard, Budget, Wizard, etc.)
+│   │   ├── services/api.ts        # Typed fetch client for Express API
+│   │   ├── types/index.ts         # TypeScript interfaces (string ObjectIds)
+│   │   └── tests/unit.test.ts     # Vitest unit tests
+│   └── package.json
+├── .env.example                   # Environment variable template
+└── README.md
 ```
 
 ---
 
-## 🧪 Test & Audit Summary
+## REST API Endpoints
 
-- **Playwright E2E Flow:** 100% Passed (`npm run test:e2e`)
-- **Axe WCAG 2.1 AA:** 0 Violations across all views (`npm run test:a11y`)
-- **Vitest Unit Tests:** 3/3 Passed (`npm run test`)
-- **Pytest Suite:** 6/6 Passed (`python -m pytest -v`)
-- **Lighthouse Desktop:** Accessibility **98**, Best Practices **100**, SEO **91**
-- **npm audit:** 0 vulnerabilities
-- **pip-audit:** 0 vulnerabilities
+### Health
+- `GET /api/health` — Returns service health and MongoDB connection state (`connected`, `disconnected`, etc.).
+
+### Events
+- `GET /api/events` — List all events (sorted newest first).
+- `POST /api/events` — Create a new event (Zod-validated).
+- `GET /api/events/:id` — Retrieve a single event by `ObjectId`.
+- `PUT /api/events/:id` (`PATCH /api/events/:id` also supported) — Update an event.
+- `DELETE /api/events/:id` — Delete an event and its associated budget items.
+
+### Budget
+- `GET /api/events/:id/budget` — Get `BudgetOverview` and all `BudgetItem`s for an event.
+- `POST /api/events/:id/budget` — Create a budget item for an event.
+- `POST /api/events/:id/budget/generate` — Generate deterministic category splits summing to `total_budget`.
+- `PUT /api/budget/:id` (`PATCH /api/budget/:id` also supported) — Update a budget item.
+- `DELETE /api/budget/:id` — Delete a budget item.
 
 ---
 
-## 🚀 Free Deployment Guide
+## Installation & Setup
 
-Deploy Utsavly completely free on **Render** (Backend) and **Vercel** (Frontend):
+### Prerequisites
+- Node.js (v20+ recommended) & npm
+- A MongoDB Atlas cluster URI or a local MongoDB instance
 
-### 1. Deploy Backend to Render (Free Web Service)
-1. Fork or push this repository to GitHub.
-2. Sign in to [Render](https://render.com) and click **New +** $\rightarrow$ **Blueprint** (or connect repository directly).
-3. Select your repository. Render will automatically detect [`render.yaml`](file:///c:/Users/Meet/Desktop/pw/render.yaml):
-   - **Root Directory:** `backend`
-   - **Build Command:** `pip install -r requirements.txt`
-   - **Start Command:** `uvicorn main:app --host 0.0.0.0 --port $PORT`
-   - **Health Check Path:** `/api/health`
-4. Set Environment Variables in the Render dashboard:
-   - `AI_MOCK`: `true` (or `false` if using live Gemini)
-   - `GEMINI_API_KEY`: *(Optional)* Your Google Gemini API key
-   - `ALLOWED_ORIGINS`: `https://your-frontend.vercel.app,http://localhost:5173`
-   - `PYTHONPATH`: `..`
-5. On the first startup, Utsavly automatically seeds the demo celebrations if the database is empty.
-6. Note your Render URL (e.g. `https://utsavly-backend.onrender.com`). Verify it at `https://utsavly-backend.onrender.com/api/health` which returns `{"status":"ok"}`.
+### 1. Configure Environment Variables
+Copy `.env.example` to `server/.env` and set your MongoDB connection string:
 
-### 2. Deploy Frontend to Vercel (Free Static / SPA)
-1. Sign in to [Vercel](https://vercel.com) and click **Add New Project**.
-2. Import your GitHub repository.
-3. Configure the project:
-   - **Framework Preset:** Vite
-   - **Root Directory:** `frontend`
-   - **Build Command:** `npm run build`
-   - **Output Directory:** `dist`
-4. Add the Environment Variable:
-   - `VITE_API_URL`: `https://utsavly-backend.onrender.com` (your Render backend URL)
-5. Click **Deploy**. Vercel will build the frontend and apply SPA routing rewrites automatically via [`frontend/vercel.json`](file:///c:/Users/Meet/Desktop/pw/frontend/vercel.json).
+```env
+PORT=5000
+MONGODB_URI=mongodb://127.0.0.1:27017/utsavly
+CLIENT_URL=http://localhost:5173
+CORS_ORIGIN=http://localhost:5173
+```
 
-### 3. Server Wake-up & Cold-Start UX
-Render free instances spin down after 15 minutes of inactivity:
-- Utsavly frontend automatically detects delays over 3 seconds and displays a clean **"Waking up the server..."** indicator with pulse animations.
-- The frontend automatically retries the initial event fetch with backoff, ensuring smooth entry without manual page refreshes.
+Optionally, create `frontend/.env` if your backend runs on a non-default URL:
 
+```env
+VITE_API_URL=http://localhost:5000
+```
+
+### 2. Install Dependencies
+
+```bash
+# Backend
+cd server
+npm install
+
+# Frontend
+cd ../frontend
+npm install
+```
+
+---
+
+## Running the Application
+
+Start the Express backend and Vite frontend in separate terminals:
+
+```bash
+# Terminal 1: Backend (http://localhost:5000)
+cd server
+npm run dev
+```
+
+```bash
+# Terminal 2: Frontend (http://localhost:5173)
+cd frontend
+npm run dev
+```
+
+Visit `http://localhost:5173` in your browser.
+
+---
+
+## Running Tests & Checks
+
+```bash
+# Backend integration & persistence tests (Express + Mongoose + MongoMemoryServer)
+cd server
+npm test
+
+# Frontend unit & component tests (Vitest)
+cd ../frontend
+npm test
+
+# Frontend linter (oxlint)
+npm run lint
+
+# Frontend production build (TypeScript + Vite)
+npm run build
+```
+
+---
+
+## Known Limitations & Unmigrated Modules
+
+- **Unmigrated Optional Modules:** Timeline/Tasks, Vendors, Ideas, Health Score, and Planner Copilot endpoints from the original Python backend are not migrated to Express/MongoDB yet. Read operations in `frontend/src/services/api.ts` return safe empty/fallback states so the UI does not crash, while write actions in those tabs throw a descriptive error.
+
+---
+
+## Feature Status
+
+| Module | Status | Notes |
+|---|---|---|
+| **Event CRUD** | Implemented (MERN) | Create, read, update (`PUT /api/events/:id`), delete (`DELETE /api/events/:id` with cascade budget cleanup), and Event Switcher persisted in MongoDB Atlas. |
+| **Budget CRUD & Overview** | Implemented (MERN) | Create (`POST /api/events/:id/budget`), edit (`PUT /api/budget/:id`), delete (`DELETE /api/budget/:id`), live totals, overspend detection, `Auto-Balance`, and `WhatIfSimulator`. |
+| **Validation & Health** | Implemented (MERN) | Zod request validation, `ObjectId` format checks, centralised error handling, and `GET /api/health`. |
+| **Timeline** | UI-Only (Unmigrated) | Renders empty Kanban/List state; `/api/events/:id/tasks` returns `404` (handled gracefully as `[]`). |
+| **Vendors** | UI-Only (Unmigrated) | Renders empty directory; `/api/events/:id/vendors` returns `404` (handled gracefully as `[]`). |
+| **Ideas** | UI-Only (Unmigrated) | Renders empty ideas view; `/api/events/:id/ideas` returns `404` (handled gracefully as `[]`). |
+| **Planner Copilot** | Fallback Only | Slide-over UI accepts prompts and returns a static fallback message; backend endpoint is not migrated. |
+| **Run Sheet** | Placeholder | Static placeholder card linking back to Milestone Timeline. |
+
+---
+
+## End-to-End Browser QA Results
+
+Verified in Playwright Chromium against the running Express + MongoDB Atlas backend (`http://localhost:5000`) and React Vite frontend:
+
+- **Health Check (`/api/health`):** Returned `200 OK` with `status: "ok"` and `database: "connected"` (MongoDB Atlas).
+- **Event CRUD:** Created `"Utsavly Assessment Demo"` via the Setup Wizard, verified Edit modal prefill, updated event details, and verified deletion with confirmation on a test event.
+- **Budget CRUD:** Added multiple budget items (`Venue & Catering`, `Floral & Decor`), edited actual spend, deleted a budget item with inline confirmation, and verified live Planned/Actual totals recalculation.
+- **Persistence:** Reloaded the browser after mutations and confirmed events and budget items persisted in MongoDB Atlas.
+- **Errors Observed:** `0` uncaught JavaScript page errors; expected `404 Not Found` console responses on unmigrated optional endpoints (`/tasks`, `/vendors`, `/ideas`, `/health`), handled gracefully by the frontend without crashing.
+
+---
+
+## Application Screenshots
+
+All browser screenshots are stored in `docs/screenshots/`:
+
+- [01-dashboard.png](docs/screenshots/01-dashboard.png) — Main dashboard view
+- [02-event-details.png](docs/screenshots/02-event-details.png) — Created event details on dashboard
+- [03-edit-event.png](docs/screenshots/03-edit-event.png) — Event edit modal (`Edit Celebration`)
+- [04-budget-items.png](docs/screenshots/04-budget-items.png) — Budget page with multiple items
+- [05-budget-total.png](docs/screenshots/05-budget-total.png) — Budget totals and allocation cards
+- [06-crud-controls.png](docs/screenshots/06-crud-controls.png) — Event & budget CRUD controls with inline delete confirmation
+- [07-budget-item-deleted.png](docs/screenshots/07-budget-item-deleted.png) — Budget state after deleting an item
+- [08-event-deleted.png](docs/screenshots/08-event-deleted.png) — Post-deletion state after removing a test event
+- [09-new-event-form.png](docs/screenshots/09-new-event-form.png) — Setup Wizard filled with `Utsavly Assessment Demo`
+- [10-demo-event-dashboard.png](docs/screenshots/10-demo-event-dashboard.png) — Dashboard after creating `Utsavly Assessment Demo`
+- [11-budget-management.png](docs/screenshots/11-budget-management.png) — Budget management with `Venue & Catering` and `Floral & Decor`
+- [12-timeline.png](docs/screenshots/12-timeline.png) — Milestone Timeline (UI-only / unmigrated)
+- [13-vendors.png](docs/screenshots/13-vendors.png) — Vendor Directory (UI-only / unmigrated)
+- [14-ideas.png](docs/screenshots/14-ideas.png) — Personalized Ideas (UI-only / unmigrated)
+- [15-copilot.png](docs/screenshots/15-copilot.png) — Planner Copilot slide-over (fallback)
+- [16-run-sheet.png](docs/screenshots/16-run-sheet.png) — Day-of Run Sheet (placeholder)

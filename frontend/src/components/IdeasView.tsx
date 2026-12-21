@@ -26,7 +26,7 @@ export const IdeasView: React.FC<IdeasViewProps> = ({
 }) => {
   const [selectedKind, setSelectedKind] = useState<string>("all");
   const [isGenerating, setIsGenerating] = useState(false);
-  const [togglingId, setTogglingId] = useState<number | null>(null);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
 
   const handleToggleSaved = async (idea: Idea) => {
     setTogglingId(idea.id);

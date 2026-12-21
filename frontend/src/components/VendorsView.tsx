@@ -63,7 +63,7 @@ export const VendorsView: React.FC<VendorsViewProps> = ({
     }
   };
 
-  const handleUpdateStatus = async (vendorId: number, newStatus: VendorStatus) => {
+  const handleUpdateStatus = async (vendorId: string, newStatus: VendorStatus) => {
     try {
       await api.updateVendor(vendorId, { status: newStatus });
       await onRefresh();

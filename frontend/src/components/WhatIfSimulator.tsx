@@ -14,14 +14,14 @@ export const WhatIfSimulator: React.FC<WhatIfSimulatorProps> = ({
   budget,
   onRefresh
 }) => {
-  const [simulatedAmounts, setSimulatedAmounts] = useState<Record<number, number>>({});
+  const [simulatedAmounts, setSimulatedAmounts] = useState<Record<string, number>>({});
   const [isApplying, setIsApplying] = useState(false);
   const [appliedSuccess, setAppliedSuccess] = useState(false);
 
   // Initialize simulated amounts from baseline budget
   useEffect(() => {
     if (budget) {
-      const initial: Record<number, number> = {};
+      const initial: Record<string, number> = {};
       budget.items.forEach((item) => {
         initial[item.id] = item.planned;
       });
@@ -31,7 +31,7 @@ export const WhatIfSimulator: React.FC<WhatIfSimulatorProps> = ({
 
   if (!budget) return null;
 
-  const handleSliderChange = (itemId: number, newVal: number) => {
+  const handleSliderChange = (itemId: string, newVal: number) => {
     setSimulatedAmounts((prev) => ({
       ...prev,
       [itemId]: newVal
@@ -40,7 +40,7 @@ export const WhatIfSimulator: React.FC<WhatIfSimulatorProps> = ({
   };
 
   const handleReset = () => {
-    const initial: Record<number, number> = {};
+    const initial: Record<string, number> = {};
     budget.items.forEach((item) => {
       initial[item.id] = item.planned;
     });
@@ -57,7 +57,7 @@ export const WhatIfSimulator: React.FC<WhatIfSimulatorProps> = ({
     setIsApplying(true);
     try {
       const promises = Object.entries(simulatedAmounts).map(([idStr, val]) =>
-        api.updateBudgetItem(Number(idStr), { planned: val })
+        api.updateBudgetItem(idStr, { planned: val })
       );
       await Promise.all(promises);
       await onRefresh();

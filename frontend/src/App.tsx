@@ -13,13 +13,17 @@ import { CopilotSlideOver } from "./components/CopilotSlideOver";
 import { LandingPage } from "./components/LandingPage";
 import type { Event, EventType, BudgetOverview, Task, Vendor, Idea, HealthScore } from "./types";
 import { api } from "./services/api";
-import { Sparkles } from "lucide-react";
+import { Sparkles, CheckCircle2, AlertCircle, X, Trash2 } from "lucide-react";
 
 export function App() {
   const [events, setEvents] = useState<Event[]>([]);
   const [activeEvent, setActiveEvent] = useState<Event | null>(null);
   const [currentTab, setCurrentTab] = useState<string>("dashboard");
   const [isWizardOpen, setIsWizardOpen] = useState(false);
+  const [editingEvent, setEditingEvent] = useState<Event | null>(null);
+  const [eventToDelete, setEventToDelete] = useState<Event | null>(null);
+  const [isDeletingEvent, setIsDeletingEvent] = useState(false);
+  const [statusBanner, setStatusBanner] = useState<{ type: "success" | "error"; message: string } | null>(null);
   const [isCopilotOpen, setIsCopilotOpen] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -116,13 +120,51 @@ export function App() {
   }, [activeEvent]);
 
   const handleCreateEvent = async (eventData: Omit<Event, "id">) => {
+    const created = await api.createEvent(eventData);
+    setEvents((prev) => [created, ...prev]);
+    setActiveEvent(created);
+    setCurrentTab("dashboard");
+    setStatusBanner({ type: "success", message: `Created "${created.title}".` });
+  };
+
+  const handleUpdateEvent = async (eventData: Omit<Event, "id">) => {
+    if (!editingEvent) return;
+    const updated = await api.updateEvent(editingEvent.id, eventData);
+    setEvents((prev) => prev.map((ev) => (ev.id === updated.id ? updated : ev)));
+    if (activeEvent?.id === updated.id) {
+      setActiveEvent(updated);
+    }
+    setEditingEvent(null);
+    setStatusBanner({ type: "success", message: `Updated "${updated.title}".` });
+  };
+
+  const handleConfirmDeleteEvent = async () => {
+    if (!eventToDelete) return;
+    setIsDeletingEvent(true);
     try {
-      const created = await api.createEvent(eventData);
-      setEvents((prev) => [created, ...prev]);
-      setActiveEvent(created);
-      setCurrentTab("dashboard");
-    } catch (e) {
-      console.error("Failed to create event:", e);
+      await api.deleteEvent(eventToDelete.id);
+      const remaining = events.filter((ev) => ev.id !== eventToDelete.id);
+      setEvents(remaining);
+      if (activeEvent?.id === eventToDelete.id) {
+        const nextEvent = remaining[0] || null;
+        setActiveEvent(nextEvent);
+        if (!nextEvent) {
+          setBudgetOverview(null);
+          setTasks([]);
+          setVendors([]);
+          setIdeas([]);
+          setHealth(null);
+        }
+      }
+      setStatusBanner({ type: "success", message: `Deleted "${eventToDelete.title}".` });
+      setEventToDelete(null);
+    } catch (err) {
+      setStatusBanner({
+        type: "error",
+        message: err instanceof Error ? err.message : "Failed to delete celebration."
+      });
+    } finally {
+      setIsDeletingEvent(false);
     }
   };
 
@@ -152,7 +194,10 @@ export function App() {
           }
         }}
         eventType={activeEvent?.type || "wedding"}
-        onOpenWizard={() => setIsWizardOpen(true)}
+        onOpenWizard={() => {
+          setEditingEvent(null);
+          setIsWizardOpen(true);
+        }}
         onOpenLanding={() => setCurrentTab("landing")}
       />
 
@@ -167,7 +212,15 @@ export function App() {
           }}
           isDark={isDark}
           onToggleTheme={() => setIsDark((prev) => !prev)}
-          onOpenWizard={() => setIsWizardOpen(true)}
+          onOpenWizard={() => {
+            setEditingEvent(null);
+            setIsWizardOpen(true);
+          }}
+          onEditEvent={(ev) => {
+            setEditingEvent(ev);
+            setIsWizardOpen(true);
+          }}
+          onDeleteEvent={(ev) => setEventToDelete(ev)}
         />
 
         {/* Accessible Screen Reader Status Announcer */}
@@ -177,6 +230,33 @@ export function App() {
 
         {/* Main Content Area: max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 */}
         <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          {statusBanner && (
+            <div
+              role="status"
+              className={`mb-6 p-3.5 rounded-[12px] border text-xs sm:text-sm flex items-center justify-between gap-3 ${
+                statusBanner.type === "success"
+                  ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
+                  : "bg-red-500/10 border-red-500/30 text-red-700 dark:text-red-300"
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                {statusBanner.type === "success" ? (
+                  <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                ) : (
+                  <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                )}
+                <span>{statusBanner.message}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStatusBanner(null)}
+                aria-label="Dismiss notification"
+                className="p-1 rounded-[6px] hover:bg-black/10 dark:hover:bg-white/10"
+              >
+                <X className="w-4 h-4" strokeWidth={1.75} />
+              </button>
+            </div>
+          )}
           {currentTab === "landing" ? (
             <LandingPage
               events={events}
@@ -316,12 +396,60 @@ export function App() {
         </main>
       </div>
 
-      {/* Setup Wizard Modal */}
+      {/* Setup / Edit Wizard Modal */}
       <WizardModal
         isOpen={isWizardOpen}
-        onClose={() => setIsWizardOpen(false)}
-        onSubmit={handleCreateEvent}
+        initialEvent={editingEvent}
+        onClose={() => {
+          setIsWizardOpen(false);
+          setEditingEvent(null);
+        }}
+        onSubmit={editingEvent ? handleUpdateEvent : handleCreateEvent}
       />
+
+      {/* Delete Event Confirmation Modal */}
+      {eventToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-event-title"
+            className="w-full max-w-md ui-card p-6 bg-[var(--surface)] border border-[var(--border)] shadow-2xl space-y-4"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-[12px] bg-red-500/10 border border-red-500/30 flex items-center justify-center text-red-500 shrink-0">
+                <Trash2 className="w-5 h-5" strokeWidth={1.75} />
+              </div>
+              <div>
+                <h2 id="delete-event-title" className="text-base font-bold text-[var(--text)]">
+                  Delete Celebration?
+                </h2>
+                <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                  This permanently deletes <strong>{eventToDelete.title}</strong> and all its budget items.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-3 pt-2 border-t border-[var(--border)]">
+              <button
+                type="button"
+                onClick={() => setEventToDelete(null)}
+                disabled={isDeletingEvent}
+                className="btn-ghost"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDeleteEvent}
+                disabled={isDeletingEvent}
+                className="h-10 px-4 rounded-[10px] bg-red-600 hover:bg-red-500 text-white text-xs font-semibold transition-colors disabled:opacity-60"
+              >
+                {isDeletingEvent ? "Deleting..." : "Delete Celebration"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Planner Copilot Slide-Over */}
       {activeEvent && (

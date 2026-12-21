@@ -40,7 +40,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
   const [taskPriority, setTaskPriority] = useState<TaskPriority>("medium");
   const [isAdding, setIsAdding] = useState(false);
 
-  const handleUpdateStatus = async (taskId: number, newStatus: TaskStatus) => {
+  const handleUpdateStatus = async (taskId: string, newStatus: TaskStatus) => {
     try {
       await api.updateTask(taskId, { status: newStatus });
       await onRefresh();

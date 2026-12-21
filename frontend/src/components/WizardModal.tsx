@@ -1,18 +1,34 @@
-import React, { useState } from "react";
-import { X, Sparkles } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { X, Sparkles, Save, AlertCircle } from "lucide-react";
 import type { Event, EventType } from "../types";
 
 interface WizardModalProps {
   isOpen: boolean;
+  initialEvent?: Event | null;
   onClose: () => void;
   onSubmit: (eventData: Omit<Event, "id">) => Promise<void>;
 }
 
+const PRESET_CITIES = [
+  "Jaipur",
+  "Udaipur",
+  "Mumbai",
+  "Delhi NCR",
+  "Bengaluru",
+  "Goa",
+  "Ahmedabad",
+  "Kolkata",
+  "Chennai"
+];
+
 export const WizardModal: React.FC<WizardModalProps> = ({
   isOpen,
+  initialEvent = null,
   onClose,
   onSubmit
 }) => {
+  const isEditMode = Boolean(initialEvent);
+
   const [eventType, setEventType] = useState<EventType>("wedding");
   const [title, setTitle] = useState("");
   const [date, setDate] = useState("2026-11-28");
@@ -23,26 +39,74 @@ export const WizardModal: React.FC<WizardModalProps> = ({
   const [culture, setCulture] = useState("North Indian Hindu");
   const [priorities, setPriorities] = useState<string[]>(["Gourmet Catering", "Photography"]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setErrorMsg(null);
+    if (initialEvent) {
+      setEventType(initialEvent.type);
+      setTitle(initialEvent.title);
+      setDate(initialEvent.date);
+      setCity(initialEvent.city);
+      setGuestCount(initialEvent.guest_count);
+      setTotalBudget(initialEvent.total_budget);
+      setTheme(initialEvent.theme || "");
+      setCulture(initialEvent.culture || "");
+      setPriorities(initialEvent.priorities || []);
+    } else {
+      setEventType("wedding");
+      setTitle("");
+      setDate("2026-11-28");
+      setCity("Jaipur");
+      setGuestCount(250);
+      setTotalBudget(1500000);
+      setTheme("Royal Heritage Elegance");
+      setCulture("North Indian Hindu");
+      setPriorities(["Gourmet Catering", "Photography"]);
+    }
+  }, [isOpen, initialEvent]);
 
   if (!isOpen) return null;
 
+  const validateForm = (): string | null => {
+    if (title.trim().length < 2) return "Event title must be at least 2 characters.";
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date.trim())) return "Event date must be in YYYY-MM-DD format.";
+    if (!city.trim()) return "City is required.";
+    if (!Number.isInteger(Number(guestCount)) || Number(guestCount) < 1) {
+      return "Guest count must be a positive whole number.";
+    }
+    if (!Number.isFinite(Number(totalBudget)) || Number(totalBudget) < 0) {
+      return "Total budget must be 0 or greater.";
+    }
+    return null;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title || !date || !city) return;
+    const validationError = validateForm();
+    if (validationError) {
+      setErrorMsg(validationError);
+      return;
+    }
+
+    setErrorMsg(null);
     setIsSubmitting(true);
     try {
       await onSubmit({
         type: eventType,
-        title,
-        date,
-        city,
+        title: title.trim(),
+        date: date.trim(),
+        city: city.trim(),
         guest_count: Number(guestCount),
         total_budget: Number(totalBudget),
-        theme,
-        culture,
+        theme: theme.trim() || undefined,
+        culture: culture.trim() || undefined,
         priorities
       });
       onClose();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed to save celebration.");
     } finally {
       setIsSubmitting(false);
     }
@@ -63,6 +127,10 @@ export const WizardModal: React.FC<WizardModalProps> = ({
     );
   };
 
+  const cityOptions = PRESET_CITIES.includes(city)
+    ? PRESET_CITIES
+    : [city, ...PRESET_CITIES];
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
       <div className="relative w-full max-w-xl ui-card p-6 sm:p-8 bg-[var(--surface)] border border-[var(--border)] shadow-2xl my-8">
@@ -74,14 +142,17 @@ export const WizardModal: React.FC<WizardModalProps> = ({
             </div>
             <div>
               <h2 className="font-heading text-xl font-bold text-[var(--text)]">
-                Create New Celebration
+                {isEditMode ? "Edit Celebration" : "Create New Celebration"}
               </h2>
               <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                AI will draft your budget ledger, milestone timeline, and ideas in seconds.
+                {isEditMode
+                  ? "Update celebration details, guest count, or total budget ceiling."
+                  : "Set up your celebration details and budget ceiling in seconds."}
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
             aria-label="Close setup wizard"
             className="p-1.5 rounded-[8px] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors"
@@ -89,6 +160,16 @@ export const WizardModal: React.FC<WizardModalProps> = ({
             <X className="w-5 h-5" strokeWidth={1.75} />
           </button>
         </div>
+
+        {errorMsg && (
+          <div
+            role="alert"
+            className="mt-4 p-3 rounded-[10px] bg-red-500/10 border border-red-500/30 text-red-700 dark:text-red-300 text-xs flex items-center gap-2"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+            <span>{errorMsg}</span>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-4 mt-6">
           {/* Event Type selector */}
@@ -133,6 +214,7 @@ export const WizardModal: React.FC<WizardModalProps> = ({
             <input
               type="text"
               required
+              minLength={2}
               placeholder="e.g. Aarav & Meera's Royal Sangeet & Vivah"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -166,15 +248,11 @@ export const WizardModal: React.FC<WizardModalProps> = ({
                 onChange={(e) => setCity(e.target.value)}
                 className="ui-input"
               >
-                <option value="Jaipur">Jaipur (Rajasthan)</option>
-                <option value="Udaipur">Udaipur (Rajasthan)</option>
-                <option value="Mumbai">Mumbai (Maharashtra)</option>
-                <option value="Delhi NCR">Delhi NCR</option>
-                <option value="Bengaluru">Bengaluru (Karnataka)</option>
-                <option value="Goa">Goa (Beachside)</option>
-                <option value="Ahmedabad">Ahmedabad (Gujarat)</option>
-                <option value="Kolkata">Kolkata (West Bengal)</option>
-                <option value="Chennai">Chennai (Tamil Nadu)</option>
+                {cityOptions.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
@@ -187,8 +265,8 @@ export const WizardModal: React.FC<WizardModalProps> = ({
               </label>
               <input
                 type="number"
-                min={10}
-                max={5000}
+                min={1}
+                max={10000}
                 required
                 value={guestCount}
                 onChange={(e) => setGuestCount(Number(e.target.value))}
@@ -202,8 +280,8 @@ export const WizardModal: React.FC<WizardModalProps> = ({
               </label>
               <input
                 type="number"
-                min={25000}
-                step={25000}
+                min={0}
+                step={1000}
                 required
                 value={totalBudget}
                 onChange={(e) => setTotalBudget(Number(e.target.value))}
@@ -244,7 +322,7 @@ export const WizardModal: React.FC<WizardModalProps> = ({
           {/* Priority Focus Areas */}
           <div>
             <label className="block text-xs font-semibold text-[var(--text)] mb-2">
-              Top Priorities (AI will adjust budget weight)
+              Top Priorities
             </label>
             <div className="flex flex-wrap gap-2">
               {priorityOptions.map((opt) => {
@@ -273,6 +351,7 @@ export const WizardModal: React.FC<WizardModalProps> = ({
             <button
               type="button"
               onClick={onClose}
+              disabled={isSubmitting}
               className="btn-ghost"
             >
               Cancel
@@ -282,8 +361,20 @@ export const WizardModal: React.FC<WizardModalProps> = ({
               disabled={isSubmitting}
               className="btn-primary"
             >
-              <Sparkles className="w-4 h-4" strokeWidth={1.75} />
-              <span>{isSubmitting ? "Generating AI Plan..." : "Generate Celebration Plan"}</span>
+              {isEditMode ? (
+                <Save className="w-4 h-4" strokeWidth={1.75} />
+              ) : (
+                <Sparkles className="w-4 h-4" strokeWidth={1.75} />
+              )}
+              <span>
+                {isSubmitting
+                  ? isEditMode
+                    ? "Saving Changes..."
+                    : "Creating Celebration..."
+                  : isEditMode
+                  ? "Save Changes"
+                  : "Create Celebration"}
+              </span>
             </button>
           </div>
         </form>

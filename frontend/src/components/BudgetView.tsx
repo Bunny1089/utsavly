@@ -14,7 +14,11 @@ import {
   Check,
   X,
   RefreshCw,
-  SlidersHorizontal
+  SlidersHorizontal,
+  Plus,
+  Trash2,
+  CheckCircle2,
+  AlertCircle
 } from "lucide-react";
 import type { BudgetOverview, BudgetItem, Event } from "../types";
 import { api } from "../services/api";
@@ -31,12 +35,21 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
   budget,
   onRefresh
 }) => {
-  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [editActual, setEditActual] = useState<number>(0);
   const [editNotes, setEditNotes] = useState<string>("");
   const [isRegenerating, setIsRegenerating] = useState(false);
-  const [savingId, setSavingId] = useState<number | null>(null);
+  const [savingId, setSavingId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [showSimulator, setShowSimulator] = useState(false);
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [newCategory, setNewCategory] = useState("");
+  const [newPlanned, setNewPlanned] = useState<number>(0);
+  const [newActual, setNewActual] = useState<number>(0);
+  const [newNotes, setNewNotes] = useState("");
+  const [isCreating, setIsCreating] = useState(false);
+  const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
   if (!budget) return null;
 
@@ -59,8 +72,13 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
     setEditingId(null);
   };
 
-  const saveEdit = async (itemId: number) => {
+  const saveEdit = async (itemId: string) => {
+    if (!Number.isFinite(editActual) || editActual < 0) {
+      setFeedback({ type: "error", message: "Actual spent amount must be 0 or greater." });
+      return;
+    }
     setSavingId(itemId);
+    setFeedback(null);
     try {
       await api.updateBudgetItem(itemId, {
         actual: editActual,
@@ -68,20 +86,88 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
       });
       await onRefresh();
       setEditingId(null);
+      setFeedback({ type: "success", message: "Budget item updated." });
     } catch (err) {
-      console.error("Failed to update budget item:", err);
+      setFeedback({
+        type: "error",
+        message: err instanceof Error ? err.message : "Failed to update budget item."
+      });
     } finally {
       setSavingId(null);
     }
   };
 
+  const handleCreateItem = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCategory.trim()) {
+      setFeedback({ type: "error", message: "Category name is required." });
+      return;
+    }
+    if (!Number.isFinite(newPlanned) || newPlanned < 0) {
+      setFeedback({ type: "error", message: "Planned amount must be 0 or greater." });
+      return;
+    }
+    if (!Number.isFinite(newActual) || newActual < 0) {
+      setFeedback({ type: "error", message: "Actual spent amount must be 0 or greater." });
+      return;
+    }
+
+    setIsCreating(true);
+    setFeedback(null);
+    try {
+      await api.createBudgetItem(event.id, {
+        category: newCategory.trim(),
+        planned: Number(newPlanned),
+        actual: Number(newActual),
+        notes: newNotes.trim() || undefined
+      });
+      await onRefresh();
+      setNewCategory("");
+      setNewPlanned(0);
+      setNewActual(0);
+      setNewNotes("");
+      setShowAddForm(false);
+      setFeedback({ type: "success", message: "Budget item added." });
+    } catch (err) {
+      setFeedback({
+        type: "error",
+        message: err instanceof Error ? err.message : "Failed to create budget item."
+      });
+    } finally {
+      setIsCreating(false);
+    }
+  };
+
+  const handleDeleteItem = async (itemId: string) => {
+    setDeletingId(itemId);
+    setFeedback(null);
+    try {
+      await api.deleteBudgetItem(itemId);
+      await onRefresh();
+      setConfirmDeleteId(null);
+      setFeedback({ type: "success", message: "Budget item deleted." });
+    } catch (err) {
+      setFeedback({
+        type: "error",
+        message: err instanceof Error ? err.message : "Failed to delete budget item."
+      });
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   const handleRegenerate = async () => {
     setIsRegenerating(true);
+    setFeedback(null);
     try {
       await api.generateBudget(event.id);
       await onRefresh();
+      setFeedback({ type: "success", message: "Budget auto-balanced across categories." });
     } catch (err) {
-      console.error("Failed to regenerate budget:", err);
+      setFeedback({
+        type: "error",
+        message: err instanceof Error ? err.message : "Failed to regenerate budget."
+      });
     } finally {
       setIsRegenerating(false);
     }
@@ -107,6 +193,16 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
 
         <div className="flex items-center gap-3 flex-wrap">
           <button
+            type="button"
+            onClick={() => setShowAddForm((prev) => !prev)}
+            className="btn-secondary"
+          >
+            <Plus className="w-4 h-4" strokeWidth={1.75} />
+            <span>{showAddForm ? "Close Form" : "Add Item"}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setShowSimulator((prev) => !prev)}
             className="btn-primary"
           >
@@ -115,6 +211,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
           </button>
 
           <button
+            type="button"
             onClick={handleRegenerate}
             disabled={isRegenerating}
             className="btn-secondary"
@@ -128,6 +225,122 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Operation Feedback Banner */}
+      {feedback && (
+        <div
+          role="status"
+          className={`p-3.5 rounded-[12px] border text-xs sm:text-sm flex items-center justify-between gap-3 ${
+            feedback.type === "success"
+              ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
+              : "bg-red-500/10 border-red-500/30 text-red-700 dark:text-red-300"
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            {feedback.type === "success" ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+            ) : (
+              <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+            )}
+            <span>{feedback.message}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setFeedback(null)}
+            aria-label="Dismiss budget feedback"
+            className="p-1 rounded-[6px] hover:bg-black/10 dark:hover:bg-white/10"
+          >
+            <X className="w-4 h-4" strokeWidth={1.75} />
+          </button>
+        </div>
+      )}
+
+      {/* Manual Budget Item Creation Form */}
+      {showAddForm && (
+        <form onSubmit={handleCreateItem} className="ui-card space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-bold text-[var(--text)]">Add Budget Item</h2>
+            <button
+              type="button"
+              onClick={() => setShowAddForm(false)}
+              aria-label="Close add budget item form"
+              className="p-1 rounded-[6px] text-[var(--text-muted)] hover:text-[var(--text)]"
+            >
+              <X className="w-4 h-4" strokeWidth={1.75} />
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-[var(--text)] mb-1.5">
+                Category
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Live Band & Sound"
+                value={newCategory}
+                onChange={(e) => setNewCategory(e.target.value)}
+                className="ui-input"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[var(--text)] mb-1.5">
+                Planned (INR)
+              </label>
+              <input
+                type="number"
+                min={0}
+                required
+                value={newPlanned}
+                onChange={(e) => setNewPlanned(Number(e.target.value))}
+                className="ui-input tabular-nums"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[var(--text)] mb-1.5">
+                Actual Spent (INR)
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={newActual}
+                onChange={(e) => setNewActual(Number(e.target.value))}
+                className="ui-input tabular-nums"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[var(--text)] mb-1.5">
+                Notes
+              </label>
+              <input
+                type="text"
+                placeholder="Optional scope or vendor note"
+                value={newNotes}
+                onChange={(e) => setNewNotes(e.target.value)}
+                className="ui-input"
+              />
+            </div>
+          </div>
+          <div className="flex items-center justify-end gap-3">
+            <button
+              type="button"
+              onClick={() => setShowAddForm(false)}
+              disabled={isCreating}
+              className="btn-ghost"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isCreating}
+              className="btn-primary"
+            >
+              <Plus className="w-4 h-4" strokeWidth={1.75} />
+              <span>{isCreating ? "Adding..." : "Save Budget Item"}</span>
+            </button>
+          </div>
+        </form>
+      )}
 
       {/* Overspend Alert Banner */}
       {isOverspent && (
@@ -336,6 +549,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                       {isEditing ? (
                         <div className="flex items-center justify-end gap-1.5">
                           <button
+                            type="button"
                             onClick={() => saveEdit(item.id)}
                             disabled={savingId === item.id}
                             className="p-1.5 rounded-[8px] bg-[var(--success)] text-white hover:opacity-90"
@@ -345,6 +559,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                             <Check className="w-3.5 h-3.5" strokeWidth={2} />
                           </button>
                           <button
+                            type="button"
                             onClick={cancelEdit}
                             className="p-1.5 rounded-[8px] bg-[var(--surface-2)] text-[var(--text-muted)] hover:text-[var(--text)]"
                             title="Cancel"
@@ -353,15 +568,46 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                             <X className="w-3.5 h-3.5" strokeWidth={2} />
                           </button>
                         </div>
+                      ) : confirmDeleteId === item.id ? (
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteItem(item.id)}
+                            disabled={deletingId === item.id}
+                            className="px-2 py-1 rounded-[6px] bg-red-600 text-white text-[11px] font-semibold hover:bg-red-500 disabled:opacity-60"
+                          >
+                            {deletingId === item.id ? "Deleting..." : "Confirm"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            disabled={deletingId === item.id}
+                            className="px-2 py-1 rounded-[6px] bg-[var(--surface-2)] text-[var(--text-muted)] text-[11px] font-semibold hover:text-[var(--text)]"
+                          >
+                            Cancel
+                          </button>
+                        </div>
                       ) : (
-                        <button
-                          onClick={() => startEdit(item)}
-                          className="p-1.5 rounded-[8px] hover:bg-[var(--surface-2)] text-[var(--text-muted)] hover:text-[var(--text)]"
-                          title="Edit actual spend or notes"
-                          aria-label={`Edit ${item.category}`}
-                        >
-                          <Edit2 className="w-3.5 h-3.5" strokeWidth={1.75} />
-                        </button>
+                        <div className="flex items-center justify-end gap-1">
+                          <button
+                            type="button"
+                            onClick={() => startEdit(item)}
+                            className="p-1.5 rounded-[8px] hover:bg-[var(--surface-2)] text-[var(--text-muted)] hover:text-[var(--text)]"
+                            title="Edit actual spend or notes"
+                            aria-label={`Edit ${item.category}`}
+                          >
+                            <Edit2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(item.id)}
+                            className="p-1.5 rounded-[8px] hover:bg-[var(--surface-2)] text-[var(--text-muted)] hover:text-red-500"
+                            title="Delete budget item"
+                            aria-label={`Delete ${item.category}`}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                          </button>
+                        </div>
                       )}
                     </td>
                   </tr>

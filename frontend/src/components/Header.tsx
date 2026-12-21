@@ -1,5 +1,5 @@
 import React from "react";
-import { Sun, Moon, Sparkles, MapPin, Calendar, Clock, ChevronDown } from "lucide-react";
+import { Sun, Moon, Sparkles, MapPin, Calendar, Clock, ChevronDown, Pencil, Trash2 } from "lucide-react";
 import type { Event } from "../types";
 
 interface HeaderProps {
@@ -9,6 +9,8 @@ interface HeaderProps {
   isDark: boolean;
   onToggleTheme: () => void;
   onOpenWizard: () => void;
+  onEditEvent: (event: Event) => void;
+  onDeleteEvent: (event: Event) => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -17,7 +19,9 @@ export const Header: React.FC<HeaderProps> = ({
   onSelectEvent,
   isDark,
   onToggleTheme,
-  onOpenWizard
+  onOpenWizard,
+  onEditEvent,
+  onDeleteEvent
 }) => {
   const getDaysLeft = (dateStr: string) => {
     try {
@@ -41,7 +45,7 @@ export const Header: React.FC<HeaderProps> = ({
               aria-label="Switch Active Celebration"
               value={activeEvent?.id || ""}
               onChange={(e) => {
-                const selected = events.find((ev) => ev.id === Number(e.target.value));
+                const selected = events.find((ev) => ev.id === e.target.value);
                 if (selected) onSelectEvent(selected);
               }}
               className="appearance-none h-10 bg-[var(--surface-2)] border border-[var(--border)] rounded-[10px] pl-3.5 pr-8 text-xs sm:text-sm font-semibold text-[var(--text)] hover:border-[var(--primary)] focus:outline-none cursor-pointer tabular-nums"
@@ -57,7 +61,30 @@ export const Header: React.FC<HeaderProps> = ({
         )}
 
         {activeEvent && (
-          <div className="hidden sm:flex items-center gap-2 text-xs text-[var(--text-muted)]">
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => onEditEvent(activeEvent)}
+              aria-label="Edit active celebration"
+              title="Edit celebration"
+              className="w-9 h-9 rounded-[10px] bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[var(--primary)] flex items-center justify-center transition-colors"
+            >
+              <Pencil className="w-4 h-4" strokeWidth={1.75} />
+            </button>
+            <button
+              type="button"
+              onClick={() => onDeleteEvent(activeEvent)}
+              aria-label="Delete active celebration"
+              title="Delete celebration"
+              className="w-9 h-9 rounded-[10px] bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text-muted)] hover:text-red-500 hover:border-red-500/50 flex items-center justify-center transition-colors"
+            >
+              <Trash2 className="w-4 h-4" strokeWidth={1.75} />
+            </button>
+          </div>
+        )}
+
+        {activeEvent && (
+          <div className="hidden lg:flex items-center gap-2 text-xs text-[var(--text-muted)]">
             <span className="inline-flex items-center gap-1">
               <MapPin className="w-3.5 h-3.5 text-[var(--text-muted)]" strokeWidth={1.75} />
               <span>{activeEvent.city}</span>
