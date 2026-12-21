@@ -11,7 +11,33 @@ export const HealthScoreCard: React.FC<HealthScoreCardProps> = ({
   health,
   daysLeft
 }) => {
-  if (!health) return null;
+  if (!health) {
+    return (
+      <div className="ui-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-[12px] bg-[var(--surface-2)] border border-[var(--border)] flex items-center justify-center text-[var(--accent)]">
+            <Clock className="w-5 h-5" strokeWidth={1.75} />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h2 className="text-base font-bold text-[var(--text)]">
+                Event Health Score
+              </h2>
+              <span className="px-2 py-0.5 rounded-[6px] bg-[var(--surface-2)] border border-[var(--border)] text-[var(--accent)] text-[11px] font-semibold">
+                Coming Soon
+              </span>
+            </div>
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">
+              Automated health scoring and smart alerts are not yet migrated to the Express + MongoDB backend.
+            </p>
+          </div>
+        </div>
+        <span className="text-xs text-[var(--text-muted)] tabular-nums shrink-0">
+          {daysLeft} days left
+        </span>
+      </div>
+    );
+  }
 
   const getAlertIcon = (type: HealthAlert["type"]) => {
     switch (type) {

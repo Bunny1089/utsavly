@@ -94,24 +94,21 @@ export function App() {
   }, []);
 
 
-  // Fetch all 4 pillars data when active event changes
+  // Fetch implemented pillar data (Budget & Tasks) when active event changes
   const loadActiveEventData = async () => {
     if (!activeEvent) return;
     try {
-      const [bData, tData, vData, iData, hData] = await Promise.all([
+      const [bData, tData] = await Promise.all([
         api.getBudget(activeEvent.id),
-        api.getTasks(activeEvent.id),
-        api.getVendors(activeEvent.id),
-        api.getIdeas(activeEvent.id),
-        api.getHealth(activeEvent.id)
+        api.getTasks(activeEvent.id)
       ]);
       setBudgetOverview(bData);
       setTasks(tData);
-      setVendors(vData);
-      setIdeas(iData);
-      setHealth(hData);
+      setVendors([]);
+      setIdeas([]);
+      setHealth(null);
     } catch (e) {
-      console.warn("Could not load full event details:", e);
+      console.warn("Could not load event details:", e);
     }
   };
 
@@ -377,13 +374,17 @@ export function App() {
 
               {currentTab === "runsheet" && (
                 <div className="ui-card text-center max-w-xl mx-auto my-12 space-y-4">
+                  <span className="inline-flex items-center px-2.5 py-1 rounded-[6px] bg-[var(--surface-2)] border border-[var(--border)] text-[var(--accent)] text-xs font-semibold">
+                    Coming Soon
+                  </span>
                   <h2 className="text-xl font-bold text-[var(--text)]">
                     Day-of Run Sheet
                   </h2>
                   <p className="text-sm text-[var(--text-muted)] leading-relaxed">
-                    Print-friendly hour-by-hour day-of coordination sheet linked to your milestone tasks.
+                    Hour-by-hour day-of coordination sheet is coming soon. Use Milestone Timeline to manage your tasks today.
                   </p>
                   <button
+                    type="button"
                     onClick={() => setCurrentTab("timeline")}
                     className="btn-secondary"
                   >

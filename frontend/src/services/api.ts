@@ -169,13 +169,9 @@ export const api = {
   },
 
   async getVendors(eventId: string): Promise<Vendor[]> {
-    try {
-      const res = await fetch(`${API_BASE}/events/${eventId}/vendors`);
-      if (!res.ok) return [];
-      return res.json();
-    } catch {
-      return [];
-    }
+    const res = await fetch(`${API_BASE}/events/${eventId}/vendors`);
+    if (!res.ok) throw new Error(await parseErrorMessage(res, "Vendors module is coming soon"));
+    return res.json();
   },
 
   async createVendor(eventId: string, vendor: Omit<Vendor, "id" | "event_id">): Promise<Vendor> {
@@ -184,7 +180,7 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(vendor)
     });
-    if (!res.ok) throw new Error("Vendors module is not yet migrated to the Express API");
+    if (!res.ok) throw new Error(await parseErrorMessage(res, "Vendors module is coming soon"));
     return res.json();
   },
 
@@ -194,7 +190,7 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(patch)
     });
-    if (!res.ok) throw new Error("Vendors module is not yet migrated to the Express API");
+    if (!res.ok) throw new Error(await parseErrorMessage(res, "Vendors module is coming soon"));
     return res.json();
   },
 
@@ -202,25 +198,21 @@ export const api = {
     const res = await fetch(`${API_BASE}/vendors/${vendorId}/ai-questions`, {
       method: "POST"
     });
-    if (!res.ok) throw new Error("Vendor AI guidance is not yet migrated to the Express API");
+    if (!res.ok) throw new Error(await parseErrorMessage(res, "Vendor AI guidance is coming soon"));
     return res.json();
   },
 
   async getIdeas(eventId: string): Promise<Idea[]> {
-    try {
-      const res = await fetch(`${API_BASE}/events/${eventId}/ideas`);
-      if (!res.ok) return [];
-      return res.json();
-    } catch {
-      return [];
-    }
+    const res = await fetch(`${API_BASE}/events/${eventId}/ideas`);
+    if (!res.ok) throw new Error(await parseErrorMessage(res, "Ideas module is coming soon"));
+    return res.json();
   },
 
   async generateIdeas(eventId: string): Promise<{ event_id: string; ideas: Idea[] }> {
     const res = await fetch(`${API_BASE}/events/${eventId}/ideas/generate`, {
       method: "POST"
     });
-    if (!res.ok) throw new Error("Ideas module is not yet migrated to the Express API");
+    if (!res.ok) throw new Error(await parseErrorMessage(res, "Ideas module is coming soon"));
     return res.json();
   },
 
@@ -230,51 +222,23 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ saved })
     });
-    if (!res.ok) throw new Error("Ideas module is not yet migrated to the Express API");
+    if (!res.ok) throw new Error(await parseErrorMessage(res, "Ideas module is coming soon"));
     return res.json();
   },
 
   async getHealth(eventId: string): Promise<HealthScore> {
-    try {
-      const res = await fetch(`${API_BASE}/events/${eventId}/health`);
-      if (res.ok) return res.json();
-    } catch {
-      // fall through to graceful fallback
-    }
-    return {
-      score: 100,
-      rating: "Active",
-      days_left: 0,
-      alerts: [
-        {
-          type: "info",
-          message: "Event & Budget modules are running on the Express + MongoDB API."
-        }
-      ],
-      metrics: {
-        budget_spent_pct: 0,
-        tasks_completed_pct: 0,
-        overdue_tasks_count: 0,
-        booked_vendors_count: 0,
-        total_vendors_count: 0
-      }
-    };
+    const res = await fetch(`${API_BASE}/events/${eventId}/health`);
+    if (!res.ok) throw new Error(await parseErrorMessage(res, "Health Score module is coming soon"));
+    return res.json();
   },
 
   async sendCopilotMessage(eventId: string, message: string): Promise<CopilotResponse> {
-    try {
-      const res = await fetch(`${API_BASE}/events/${eventId}/copilot`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message })
-      });
-      if (res.ok) return res.json();
-    } catch {
-      // fall through to graceful fallback
-    }
-    return {
-      reply: "Planner Copilot is not yet migrated to the Express backend. Event and Budget CRUD are active.",
-      actions_taken: []
-    };
+    const res = await fetch(`${API_BASE}/events/${eventId}/copilot`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message })
+    });
+    if (!res.ok) throw new Error(await parseErrorMessage(res, "Planner Copilot is coming soon"));
+    return res.json();
   }
 };

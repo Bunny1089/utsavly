@@ -141,10 +141,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             Health Rating
           </span>
           <div>
-            <span className="text-2xl sm:text-3xl font-extrabold text-[var(--success)] tabular-nums block">
-              {health?.score || 100} / 100
-            </span>
-            <span className="text-xs text-[var(--text-muted)] capitalize">{health?.rating || "Optimal"} condition</span>
+            {health ? (
+              <>
+                <span className="text-2xl sm:text-3xl font-extrabold text-[var(--success)] tabular-nums block">
+                  {health.score} / 100
+                </span>
+                <span className="text-xs text-[var(--text-muted)] capitalize">{health.rating} condition</span>
+              </>
+            ) : (
+              <>
+                <span className="text-lg sm:text-xl font-bold text-[var(--accent)] block">
+                  Coming Soon
+                </span>
+                <span className="text-xs text-[var(--text-muted)]">Not yet migrated</span>
+              </>
+            )}
           </div>
         </div>
       </div>
