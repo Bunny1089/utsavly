@@ -4,7 +4,15 @@
 
 **Utsavly** is a full-stack event planning application designed for Indian celebrations, including weddings, birthdays and community festivals. It provides event management and budget tracking through a React frontend, Express REST API and MongoDB database.
 
-The project was migrated from a Python/FastAPI backend to the MERN stack as part of a Software Developer Intern practical assessment.
+**Live Demo:** [https://utsavly-sand.vercel.app](https://utsavly-sand.vercel.app) *(see [Known Limitations](#known-limitations) regarding the deployed backend version)*
+
+### What I built for this assessment
+
+- **Express REST API (`server/`):** Modular Express 4 backend with `helmet`, `express-rate-limit`, CORS, `GET /api/health`, paginated `GET /api/events`, and full CRUD routes for Events, Budget Items, and Tasks.
+- **Mongoose Models & Cascade Cleanup:** `Event`, `BudgetItem`, and `Task` schemas with `ObjectId` references (`event_id`), JSON `id` transforms, and cascade deletion of child budget items and tasks when an event is deleted.
+- **Zod Validation & Error Handling:** Strict Zod schemas (rejecting negative/non-numeric money fields, invalid dates, and bad `ObjectId`s) with centralised `{ error: { message, details? } }` responses.
+- **Tasks (Timeline) Module:** End-to-end backend (`GET`/`POST /api/events/:id/tasks`, `PUT`/`PATCH`/`DELETE /api/tasks/:id`) and frontend `TimelineView` Kanban/List UI with `todo` / `in_progress` / `done` status transitions.
+- **Testing & CI:** MongoDB Memory Server backend integration suite (`server/verify_mern.mjs`), Vitest + React Testing Library frontend tests, zero-warning `oxlint` setup, and `.github/workflows/ci.yml` for Node 20.
 
 ---
 
@@ -375,12 +383,11 @@ npm run build
 
 | Check | Result |
 |---|---|
-| Backend tests | Passed |
-| Frontend tests | 6/6 passed |
-| Frontend lint | 0 errors, 10 warnings |
-| TypeScript compilation | Passed |
-| Vite production build | Passed |
-| Security audit | Passed |
+| Backend tests (`cd server && npm test`) | Passed (10 verification groups in `verify_mern.mjs`) |
+| Backend lint (`cd server && npm run lint`) | Passed (`node --check`, 0 syntax errors) |
+| Frontend tests (`cd frontend && npm test`) | 8/8 passed (3 test files: `unit.test.ts`, `crud.test.tsx`, `timeline.test.tsx`) |
+| Frontend lint (`cd frontend && npm run lint`) | 0 errors, 0 warnings (`oxlint`) |
+| TypeScript + Vite build (`cd frontend && npm run build`) | Passed (`tsc -b && vite build`) |
 | Screenshot links | 16/16 verified |
 | Browser QA | Core Event and Budget workflows passed |
 
@@ -394,39 +401,53 @@ The following table distinguishes the implemented MERN functionality from module
 
 | Module | Status | Details |
 |---|---|---|
-| Event Management | Implemented | Full Event CRUD using Express and MongoDB |
-| Budget Management | Implemented | Budget CRUD, overview and allocation functionality |
-| Validation | Implemented | Zod schemas and ObjectId validation |
-| Error Handling | Implemented | Centralized Express middleware |
-| Health Check | Implemented | Express and MongoDB connection status |
-| Timeline / Tasks | UI Only | Original backend functionality not migrated |
-| Vendors | UI Only | Original backend functionality not migrated |
-| Ideas | UI Only | Original backend functionality not migrated |
-| Planner Copilot | Fallback Only | Static fallback response; backend integration not migrated |
-| Health Score | Fallback | Original backend functionality not migrated |
-| Run Sheet | Placeholder | Static placeholder interface |
+| Event Management | Implemented | Full Event CRUD with pagination (`GET /api/events?page=&limit=`) using Express and MongoDB |
+| Budget Management | Implemented | Budget CRUD, overview, allocation, and `Auto-Balance` functionality |
+| Timeline / Tasks | Implemented | Full Task CRUD (`todo` / `in_progress` / `done`) using Express and MongoDB with cascade delete |
+| Validation | Implemented | Zod schemas (including strict money checks) and ObjectId validation |
+| Error Handling | Implemented | Centralized Express middleware returning `{ error: { message, details? } }` |
+| Hardening & Health Check | Implemented | `helmet`, `express-rate-limit`, and `/api/health` connection status |
+| Vendors | Planned | Explicit Coming Soon UI state; backend endpoints not yet migrated |
+| Ideas | Planned | Explicit Coming Soon UI state; backend endpoints not yet migrated |
+| Planner Copilot | Planned | Explicit Coming Soon UI state; backend endpoints not yet migrated |
+| Health Score | Planned | Explicit Coming Soon UI state; backend endpoints not yet migrated |
+| Run Sheet | Planned | Explicit Coming Soon UI state |
 
 ---
 
 ## Code0-Assisted Development
 
-Code0 was used during development as an AI-assisted coding and repository analysis tool.
+### Entry 1
+- **Task:** TODO: fill in honestly
+- **Prompt given to Code0:** TODO: fill in honestly
+- **What Code0 suggested:** TODO: fill in honestly
+- **What I independently verified:** TODO: fill in honestly
+- **What I changed or rejected:** TODO: fill in honestly
+- **Final outcome:** TODO: fill in honestly
 
-Documented development activities included:
+### Entry 2
+- **Task:** TODO: fill in honestly
+- **Prompt given to Code0:** TODO: fill in honestly
+- **What Code0 suggested:** TODO: fill in honestly
+- **What I independently verified:** TODO: fill in honestly
+- **What I changed or rejected:** TODO: fill in honestly
+- **Final outcome:** TODO: fill in honestly
 
-1. **Event CRUD Architecture Analysis:** Reviewed the flow between React components, API services, Express routes, controllers and MongoDB models.
-2. **Mongoose Schema Review:** Examined Event and BudgetItem schemas, ObjectId references and relationships.
-3. **Validation and Error Handling Review:** Identified validation edge cases and potential API error-handling improvements.
-4. **Frontend Integration Analysis:** Reviewed API calls, component state updates, loading behaviour and mutation handling.
-5. **Backend Test Review:** Analysed existing test coverage and identified additional edge cases for testing.
+### Entry 3
+- **Task:** TODO: fill in honestly
+- **Prompt given to Code0:** TODO: fill in honestly
+- **What Code0 suggested:** TODO: fill in honestly
+- **What I independently verified:** TODO: fill in honestly
+- **What I changed or rejected:** TODO: fill in honestly
+- **Final outcome:** TODO: fill in honestly
 
-Code0 interaction screenshots and supporting evidence are available in:
-
-```text
-docs/code0-evidence/
-```
-
-The final implementation and test results were independently checked through the project's test commands and browser QA.
+### Entry 4
+- **Task:** TODO: fill in honestly
+- **Prompt given to Code0:** TODO: fill in honestly
+- **What Code0 suggested:** TODO: fill in honestly
+- **What I independently verified:** TODO: fill in honestly
+- **What I changed or rejected:** TODO: fill in honestly
+- **Final outcome:** TODO: fill in honestly
 
 ---
 
@@ -482,19 +503,8 @@ Screenshots from the browser QA walkthrough are available in `docs/screenshots/`
 
 ## Known Limitations
 
-The current MERN migration prioritizes Event and Budget Management.
-
-The following original modules have not yet been migrated to Express and MongoDB:
-
-- Timeline and Tasks.
-- Vendors.
-- Ideas.
-- Health Score.
-- Planner Copilot.
-
-Some read operations use safe empty or fallback states to prevent the frontend from crashing. Write operations in unsupported modules are not fully functional.
-
-These limitations are documented to distinguish the current implementation from the original application's feature set.
+- **Planned Modules:** Vendors, Ideas, Health Score, Planner Copilot, and Run Sheet are not yet migrated to Express and MongoDB and display an explicit **Coming Soon** state in the UI.
+- **Deployed Live Demo Backend:** The Vercel deployment at `https://utsavly-sand.vercel.app` (`200 OK`) currently points to `https://utsavly-plan-events-with-precision.onrender.com` (`200 {"status":"ok"}`), which is an older deployment that does not yet include the latest Express/Mongoose endpoints (Tasks module, pagination, and unified error responses) present in this repository.
 
 ---
 
