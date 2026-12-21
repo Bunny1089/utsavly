@@ -1,5 +1,7 @@
 # Utsavly — MERN Event Planning Studio
 
+[![CI](https://github.com/Bunny1089/utsavly/actions/workflows/ci.yml/badge.svg)](https://github.com/Bunny1089/utsavly/actions/workflows/ci.yml)
+
 **Utsavly** is a full-stack event planning application designed for Indian celebrations, including weddings, birthdays and community festivals. It provides event management and budget tracking through a React frontend, Express REST API and MongoDB database.
 
 The project was migrated from a Python/FastAPI backend to the MERN stack as part of a Software Developer Intern practical assessment.
