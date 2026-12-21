@@ -3,7 +3,11 @@ import { Event } from "../models/Event.js";
 import { BudgetItem } from "../models/BudgetItem.js";
 import { Task } from "../models/Task.js";
 import { ApiError } from "../middleware/errorHandler.js";
-import { createEventSchema, updateEventSchema } from "../validators/eventValidator.js";
+import {
+  createEventSchema,
+  updateEventSchema,
+  listEventsQuerySchema,
+} from "../validators/eventValidator.js";
 
 function assertValidObjectId(id, label = "event ID") {
   if (!mongoose.Types.ObjectId.isValid(id)) {
@@ -11,10 +15,25 @@ function assertValidObjectId(id, label = "event ID") {
   }
 }
 
-export async function listEvents(_req, res, next) {
+export async function listEvents(req, res, next) {
   try {
-    const events = await Event.find().sort({ created_at: -1 });
-    res.json(events.map((ev) => ev.toJSON()));
+    const { page, limit } = listEventsQuerySchema.parse(req.query);
+    const skip = (page - 1) * limit;
+
+    const [events, total] = await Promise.all([
+      Event.find().sort({ created_at: -1 }).skip(skip).limit(limit),
+      Event.countDocuments(),
+    ]);
+
+    res.json({
+      data: events.map((ev) => ev.toJSON()),
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit) || 1,
+      },
+    });
   } catch (err) {
     next(err);
   }

@@ -2,12 +2,12 @@ import { z } from "zod";
 
 export const createBudgetItemSchema = z.object({
   category: z.string().trim().min(1, "Category is required").max(100),
-  planned: z.coerce
-    .number()
+  planned: z
+    .number({ invalid_type_error: "Planned amount must be a valid number" })
     .finite("Planned amount must be a valid number")
     .min(0, "Planned amount cannot be negative"),
-  actual: z.coerce
-    .number()
+  actual: z
+    .number({ invalid_type_error: "Actual amount must be a valid number" })
     .finite("Actual amount must be a valid number")
     .min(0, "Actual amount cannot be negative")
     .optional()
@@ -18,13 +18,13 @@ export const createBudgetItemSchema = z.object({
 export const updateBudgetItemSchema = z
   .object({
     category: z.string().trim().min(1).max(100).optional(),
-    planned: z.coerce
-      .number()
+    planned: z
+      .number({ invalid_type_error: "Planned amount must be a valid number" })
       .finite("Planned amount must be a valid number")
       .min(0, "Planned amount cannot be negative")
       .optional(),
-    actual: z.coerce
-      .number()
+    actual: z
+      .number({ invalid_type_error: "Actual amount must be a valid number" })
       .finite("Actual amount must be a valid number")
       .min(0, "Actual amount cannot be negative")
       .optional(),

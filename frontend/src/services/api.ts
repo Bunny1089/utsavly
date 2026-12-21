@@ -18,7 +18,12 @@ export const API_BASE = rawBase.replace(/\/+$/, "").endsWith("/api")
 async function parseErrorMessage(res: Response, fallback: string): Promise<string> {
   try {
     const data = await res.json();
-    return data?.message || data?.error || fallback;
+    if (data?.error && typeof data.error === "object" && typeof data.error.message === "string") {
+      return data.error.message;
+    }
+    if (typeof data?.message === "string") return data.message;
+    if (typeof data?.error === "string") return data.error;
+    return fallback;
   } catch {
     return fallback;
   }
@@ -29,7 +34,8 @@ export const api = {
   async getEvents(): Promise<Event[]> {
     const res = await fetch(`${API_BASE}/events`);
     if (!res.ok) throw new Error(await parseErrorMessage(res, "Failed to fetch events"));
-    return res.json();
+    const payload = await res.json();
+    return Array.isArray(payload) ? payload : payload.data || [];
   },
 
   async getEvent(id: string): Promise<Event> {

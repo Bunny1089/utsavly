@@ -2,6 +2,8 @@ import "dotenv/config";
 import { pathToFileURL } from "node:url";
 import express from "express";
 import cors from "cors";
+import helmet from "helmet";
+import { rateLimit } from "express-rate-limit";
 import mongoose from "mongoose";
 import { connectDB } from "./config/db.js";
 import eventRoutes from "./routes/eventRoutes.js";
@@ -13,12 +15,26 @@ import { errorHandler } from "./middleware/errorHandler.js";
 export function createApp() {
   const app = express();
 
+  app.use(helmet());
   app.use(
     cors({
       origin: process.env.CORS_ORIGIN || "*",
     })
   );
-  app.use(express.json());
+  app.use(
+    rateLimit({
+      windowMs: Number(process.env.RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000,
+      max: Number(process.env.RATE_LIMIT_MAX) || 200,
+      standardHeaders: true,
+      legacyHeaders: false,
+      message: {
+        error: {
+          message: "Too many requests, please try again later.",
+        },
+      },
+    })
+  );
+  app.use(express.json({ limit: "1mb" }));
 
   app.get("/api/health", (_req, res) => {
     const dbState = mongoose.connection.readyState;

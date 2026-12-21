@@ -85,11 +85,20 @@ try {
   assert.ok(createdEvent.id && typeof createdEvent.id === "string");
   console.log("PASS: POST /api/events ->", createdEvent.id);
 
-  // Retrieve events & single event
-  const listRes = await fetch(`${baseUrl}/api/events`);
+  // Retrieve events (paginated) & single event
+  const listRes = await fetch(`${baseUrl}/api/events?page=1&limit=10`);
   assert.equal(listRes.status, 200);
   const listBody = await listRes.json();
-  assert.ok(listBody.some((e) => e.id === createdEvent.id));
+  assert.ok(Array.isArray(listBody.data));
+  assert.equal(listBody.pagination.page, 1);
+  assert.equal(listBody.pagination.limit, 10);
+  assert.ok(listBody.data.some((e) => e.id === createdEvent.id));
+
+  // Pagination validation (limit > 100 rejected)
+  const badPageRes = await fetch(`${baseUrl}/api/events?page=0&limit=500`);
+  assert.equal(badPageRes.status, 400);
+  const badPageErr = await badPageRes.json();
+  assert.ok(badPageErr.error && typeof badPageErr.error.message === "string");
 
   const getOneRes = await fetch(`${baseUrl}/api/events/${createdEvent.id}`);
   assert.equal(getOneRes.status, 200);
@@ -168,14 +177,18 @@ try {
   assert.equal(persistedBudget.items[0].notes, "Second installment paid");
   console.log("PASS: Data persisted in MongoDB across full server & DB restart");
 
-  // Invalid request handling
+  // Invalid request handling & unified error shape { error: { message, details? } }
   const badIdRes = await fetch(`${baseUrl}/api/events/not-a-valid-id`);
   assert.equal(badIdRes.status, 400);
+  const badIdErr = await badIdRes.json();
+  assert.ok(badIdErr.error && typeof badIdErr.error.message === "string");
 
   const notFoundRes = await fetch(
     `${baseUrl}/api/events/65f000000000000000000000`
   );
   assert.equal(notFoundRes.status, 404);
+  const notFoundErr = await notFoundRes.json();
+  assert.ok(notFoundErr.error && typeof notFoundErr.error.message === "string");
 
   const invalidEventRes = await fetch(`${baseUrl}/api/events`, {
     method: "POST",
@@ -190,6 +203,23 @@ try {
     }),
   });
   assert.equal(invalidEventRes.status, 400);
+  const invalidEventErr = await invalidEventRes.json();
+  assert.ok(invalidEventErr.error && Array.isArray(invalidEventErr.error.details));
+
+  // Non-numeric money fields rejected
+  const nonNumericEventRes = await fetch(`${baseUrl}/api/events`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      type: "wedding",
+      title: "Valid Title",
+      date: "2027-02-14",
+      city: "Jaipur",
+      guest_count: 100,
+      total_budget: "not-a-number",
+    }),
+  });
+  assert.equal(nonNumericEventRes.status, 400);
 
   const invalidBudgetRes = await fetch(
     `${baseUrl}/api/events/${createdEvent.id}/budget`,
@@ -197,8 +227,9 @@ try {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        category: "",
-        planned: -500,
+        category: "Decor",
+        planned: "abc",
+        actual: -50,
       }),
     }
   );
@@ -206,7 +237,9 @@ try {
 
   const unknownRouteRes = await fetch(`${baseUrl}/api/unknown-endpoint`);
   assert.equal(unknownRouteRes.status, 404);
-  console.log("PASS: Invalid ID, 404, Zod validation, and unknown route handling");
+  const unknownRouteErr = await unknownRouteRes.json();
+  assert.ok(unknownRouteErr.error && typeof unknownRouteErr.error.message === "string");
+  console.log("PASS: Invalid ID, 404, Zod validation, money checks, and unified error shape");
 
   // Tasks CRUD & Cascade Delete
   const createTask1Res = await fetch(
