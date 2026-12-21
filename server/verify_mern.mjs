@@ -208,7 +208,110 @@ try {
   assert.equal(unknownRouteRes.status, 404);
   console.log("PASS: Invalid ID, 404, Zod validation, and unknown route handling");
 
-  // Delete budget item and delete event
+  // Tasks CRUD & Cascade Delete
+  const createTask1Res = await fetch(
+    `${baseUrl}/api/events/${createdEvent.id}/tasks`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: "Book Mehendi Artist",
+        description: "Confirm bridal + guest mehendi team",
+        due_date: "2027-01-15",
+        category: "Styling",
+        status: "todo",
+        priority: "high",
+      }),
+    }
+  );
+  assert.equal(createTask1Res.status, 201);
+  const createdTask1 = await createTask1Res.json();
+  assert.equal(createdTask1.event_id, createdEvent.id);
+  assert.equal(createdTask1.status, "todo");
+
+  const createTask2Res = await fetch(
+    `${baseUrl}/api/events/${createdEvent.id}/tasks`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: "Finalize Mandap Florals",
+        due_date: "2027-02-01",
+        priority: "critical",
+      }),
+    }
+  );
+  assert.equal(createTask2Res.status, 201);
+  const createdTask2 = await createTask2Res.json();
+
+  const listTasksRes = await fetch(`${baseUrl}/api/events/${createdEvent.id}/tasks`);
+  assert.equal(listTasksRes.status, 200);
+  const listedTasks = await listTasksRes.json();
+  assert.equal(listedTasks.length, 2);
+
+  const updateTaskPutRes = await fetch(`${baseUrl}/api/tasks/${createdTask1.id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status: "in_progress" }),
+  });
+  assert.equal(updateTaskPutRes.status, 200);
+  assert.equal((await updateTaskPutRes.json()).status, "in_progress");
+
+  const updateTaskPatchRes = await fetch(`${baseUrl}/api/tasks/${createdTask1.id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status: "done" }),
+  });
+  assert.equal(updateTaskPatchRes.status, 200);
+  assert.equal((await updateTaskPatchRes.json()).status, "done");
+
+  // Task invalid ID, missing resource, and validation failures
+  assert.equal((await fetch(`${baseUrl}/api/events/bad-id/tasks`)).status, 400);
+  assert.equal(
+    (await fetch(`${baseUrl}/api/events/65f000000000000000000000/tasks`)).status,
+    404
+  );
+  assert.equal(
+    (
+      await fetch(`${baseUrl}/api/tasks/not-valid-id`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "done" }),
+      })
+    ).status,
+    400
+  );
+  assert.equal(
+    (
+      await fetch(`${baseUrl}/api/tasks/65f000000000000000000000`, {
+        method: "DELETE",
+      })
+    ).status,
+    404
+  );
+  assert.equal(
+    (
+      await fetch(`${baseUrl}/api/events/${createdEvent.id}/tasks`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: "A", due_date: "bad-date", status: "invalid" }),
+      })
+    ).status,
+    400
+  );
+
+  // Delete single task
+  const delTask1Res = await fetch(`${baseUrl}/api/tasks/${createdTask1.id}`, {
+    method: "DELETE",
+  });
+  assert.equal(delTask1Res.status, 200);
+  assert.equal(
+    (await (await fetch(`${baseUrl}/api/events/${createdEvent.id}/tasks`)).json()).length,
+    1
+  );
+  console.log("PASS: Tasks CRUD, validation, and error handling");
+
+  // Delete budget item and delete event (verifying cascade deletion of remaining Task 2)
   const delBudgetRes = await fetch(`${baseUrl}/api/budget/${createdBudget.id}`, {
     method: "DELETE",
   });
@@ -221,7 +324,13 @@ try {
 
   const afterDelRes = await fetch(`${baseUrl}/api/events/${createdEvent.id}`);
   assert.equal(afterDelRes.status, 404);
-  console.log("PASS: DELETE /api/budget/:id & DELETE /api/events/:id");
+
+  const tasksAfterEventDelRes = await fetch(
+    `${baseUrl}/api/tasks/${createdTask2.id}`,
+    { method: "DELETE" }
+  );
+  assert.equal(tasksAfterEventDelRes.status, 404);
+  console.log("PASS: DELETE /api/budget/:id & DELETE /api/events/:id (with Task cascade delete)");
 
   console.log("ALL MERN VERIFICATION CHECKS PASSED!");
 } finally {

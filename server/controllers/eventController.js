@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { Event } from "../models/Event.js";
 import { BudgetItem } from "../models/BudgetItem.js";
+import { Task } from "../models/Task.js";
 import { ApiError } from "../middleware/errorHandler.js";
 import { createEventSchema, updateEventSchema } from "../validators/eventValidator.js";
 
@@ -74,7 +75,10 @@ export async function deleteEvent(req, res, next) {
       throw new ApiError(404, "Event not found");
     }
 
-    await BudgetItem.deleteMany({ event_id: id });
+    await Promise.all([
+      BudgetItem.deleteMany({ event_id: id }),
+      Task.deleteMany({ event_id: id }),
+    ]);
     res.json({ message: "Event deleted successfully", id });
   } catch (err) {
     next(err);

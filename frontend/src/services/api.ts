@@ -112,32 +112,49 @@ export const api = {
     return res.json();
   },
 
-  // Optional unmigrated modules — handle gracefully without crashing the UI
+  // Tasks / Timeline
   async getTasks(eventId: string): Promise<Task[]> {
-    try {
-      const res = await fetch(`${API_BASE}/events/${eventId}/tasks`);
-      if (!res.ok) return [];
-      return res.json();
-    } catch {
-      return [];
-    }
+    const res = await fetch(`${API_BASE}/events/${eventId}/tasks`);
+    if (!res.ok) throw new Error(await parseErrorMessage(res, "Failed to fetch tasks"));
+    return res.json();
+  },
+
+  async createTask(
+    eventId: string,
+    task: Omit<Task, "id" | "event_id">
+  ): Promise<Task> {
+    const res = await fetch(`${API_BASE}/events/${eventId}/tasks`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(task)
+    });
+    if (!res.ok) throw new Error(await parseErrorMessage(res, "Failed to create task"));
+    return res.json();
   },
 
   async generateTimeline(eventId: string): Promise<{ event_id: string; tasks: Task[] }> {
     const res = await fetch(`${API_BASE}/events/${eventId}/timeline/generate`, {
       method: "POST"
     });
-    if (!res.ok) throw new Error("Timeline module is not yet migrated to the Express API");
+    if (!res.ok) throw new Error("Timeline AI generation is not yet migrated to the Express API");
     return res.json();
   },
 
   async updateTask(taskId: string, patch: Partial<Task>): Promise<Task> {
     const res = await fetch(`${API_BASE}/tasks/${taskId}`, {
-      method: "PATCH",
+      method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(patch)
     });
-    if (!res.ok) throw new Error("Timeline module is not yet migrated to the Express API");
+    if (!res.ok) throw new Error(await parseErrorMessage(res, "Failed to update task"));
+    return res.json();
+  },
+
+  async deleteTask(taskId: string): Promise<{ message: string; id: string }> {
+    const res = await fetch(`${API_BASE}/tasks/${taskId}`, {
+      method: "DELETE"
+    });
+    if (!res.ok) throw new Error(await parseErrorMessage(res, "Failed to delete task"));
     return res.json();
   },
 

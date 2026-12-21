@@ -1,7 +1,7 @@
 export const APP_NAME = "Utsavly";
 
 export type EventType = "wedding" | "birthday" | "community";
-export type TaskStatus = "pending" | "in_progress" | "completed";
+export type TaskStatus = "todo" | "in_progress" | "done";
 export type TaskPriority = "low" | "medium" | "high" | "critical";
 export type VendorStatus = "researching" | "contacted" | "negotiating" | "booked" | "rejected";
 export type IdeaKind = "decor" | "menu" | "entertainment" | "invites" | "gifts";
@@ -46,6 +46,7 @@ export interface Task {
   id: string;
   event_id: string;
   title: string;
+  description?: string;
   due_date: string;
   category: string;
   status: TaskStatus;

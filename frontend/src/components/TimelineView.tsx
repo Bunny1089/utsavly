@@ -10,11 +10,12 @@ import {
   Calendar,
   ArrowRight,
   ArrowLeft,
-  X
+  X,
+  Trash2,
+  AlertCircle
 } from "lucide-react";
 import type { Task, TaskStatus, TaskPriority, Event } from "../types";
-import { api, API_BASE } from "../services/api";
-
+import { api } from "../services/api";
 
 interface TimelineViewProps {
   event: Event;
@@ -35,28 +36,63 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
 
   // New task form state
   const [taskTitle, setTaskTitle] = useState("");
+  const [taskDescription, setTaskDescription] = useState("");
   const [taskDue, setTaskDue] = useState(event.date);
   const [taskCategory, setTaskCategory] = useState("Coordination");
   const [taskPriority, setTaskPriority] = useState<TaskPriority>("medium");
   const [isAdding, setIsAdding] = useState(false);
+  const [updatingTaskId, setUpdatingTaskId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingTaskId, setDeletingTaskId] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
   const handleUpdateStatus = async (taskId: string, newStatus: TaskStatus) => {
+    setUpdatingTaskId(taskId);
+    setFeedback(null);
     try {
       await api.updateTask(taskId, { status: newStatus });
       await onRefresh();
     } catch (err) {
-      console.error("Failed to update task status:", err);
+      setFeedback({
+        type: "error",
+        message: err instanceof Error ? err.message : "Failed to update task status."
+      });
+    } finally {
+      setUpdatingTaskId(null);
+    }
+  };
+
+  const handleDeleteTask = async (taskId: string) => {
+    setDeletingTaskId(taskId);
+    setFeedback(null);
+    try {
+      await api.deleteTask(taskId);
+      await onRefresh();
+      setConfirmDeleteId(null);
+      setFeedback({ type: "success", message: "Task deleted." });
+    } catch (err) {
+      setFeedback({
+        type: "error",
+        message: err instanceof Error ? err.message : "Failed to delete task."
+      });
+    } finally {
+      setDeletingTaskId(null);
     }
   };
 
   const handleReschedule = async () => {
     if (!newDate || newDate === event.date) return;
     setIsRescheduling(true);
+    setFeedback(null);
     try {
       await api.rescheduleTimeline(event.id, newDate);
       await onRefresh();
+      setFeedback({ type: "success", message: "Timeline rescheduled." });
     } catch (err) {
-      console.error("Failed to reschedule timeline:", err);
+      setFeedback({
+        type: "error",
+        message: err instanceof Error ? err.message : "Timeline reschedule is not available yet."
+      });
     } finally {
       setIsRescheduling(false);
     }
@@ -64,11 +100,16 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
 
   const handleRegenerate = async () => {
     setIsRegenerating(true);
+    setFeedback(null);
     try {
       await api.generateTimeline(event.id);
       await onRefresh();
+      setFeedback({ type: "success", message: "Timeline generated." });
     } catch (err) {
-      console.error("Failed to regenerate timeline:", err);
+      setFeedback({
+        type: "error",
+        message: err instanceof Error ? err.message : "AI Timeline generation is not available yet."
+      });
     } finally {
       setIsRegenerating(false);
     }
@@ -76,34 +117,40 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
 
   const handleAddTask = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!taskTitle) return;
+    if (taskTitle.trim().length < 2) {
+      setFeedback({ type: "error", message: "Task title must be at least 2 characters." });
+      return;
+    }
     setIsAdding(true);
+    setFeedback(null);
     try {
-      await fetch(`${API_BASE}/events/${event.id}/tasks`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: taskTitle,
-          due_date: taskDue,
-          category: taskCategory,
-          status: "pending",
-          priority: taskPriority
-        })
+      await api.createTask(event.id, {
+        title: taskTitle.trim(),
+        description: taskDescription.trim() || undefined,
+        due_date: taskDue,
+        category: taskCategory.trim() || "Coordination",
+        status: "todo",
+        priority: taskPriority
       });
       await onRefresh();
       setIsAddModalOpen(false);
       setTaskTitle("");
+      setTaskDescription("");
+      setFeedback({ type: "success", message: "Milestone task created." });
     } catch (err) {
-      console.error("Failed to add task:", err);
+      setFeedback({
+        type: "error",
+        message: err instanceof Error ? err.message : "Failed to create task."
+      });
     } finally {
       setIsAdding(false);
     }
   };
 
   const columns: { id: TaskStatus; label: string }[] = [
-    { id: "pending", label: "To Do" },
+    { id: "todo", label: "To Do" },
     { id: "in_progress", label: "In Progress" },
-    { id: "completed", label: "Completed" }
+    { id: "done", label: "Done" }
   ];
 
   const getPriorityBadge = (p: TaskPriority) => {
@@ -128,7 +175,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
             Milestone Timeline
           </h1>
           <p className="text-sm text-[var(--text-muted)] mt-1 max-w-[65ch]">
-            Backward-planned task milestones anchored to {event.date}. Date shifts automatically recalculate all task schedules.
+            Track celebration tasks and milestones anchored to {event.date}.
           </p>
         </div>
 
@@ -136,6 +183,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
           {/* View Mode Toggle */}
           <div className="flex items-center bg-[var(--surface-2)] p-1 rounded-[10px] border border-[var(--border)]">
             <button
+              type="button"
               onClick={() => setViewMode("kanban")}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-xs font-semibold transition-all ${
                 viewMode === "kanban"
@@ -147,6 +195,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
               <span>Kanban</span>
             </button>
             <button
+              type="button"
               onClick={() => setViewMode("list")}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-xs font-semibold transition-all ${
                 viewMode === "list"
@@ -160,6 +209,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
           </div>
 
           <button
+            type="button"
             onClick={() => setIsAddModalOpen(true)}
             className="btn-primary"
           >
@@ -168,6 +218,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
           </button>
 
           <button
+            type="button"
             onClick={handleRegenerate}
             disabled={isRegenerating}
             className="btn-secondary"
@@ -181,6 +232,34 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
           </button>
         </div>
       </div>
+
+      {feedback && (
+        <div
+          role="status"
+          className={`p-3.5 rounded-[12px] border text-xs sm:text-sm flex items-center justify-between gap-3 ${
+            feedback.type === "success"
+              ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
+              : "bg-red-500/10 border-red-500/30 text-red-700 dark:text-red-300"
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            {feedback.type === "success" ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+            ) : (
+              <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+            )}
+            <span>{feedback.message}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setFeedback(null)}
+            aria-label="Dismiss timeline feedback"
+            className="p-1 rounded-[6px] hover:bg-black/10 dark:hover:bg-white/10"
+          >
+            <X className="w-4 h-4" strokeWidth={1.75} />
+          </button>
+        </div>
+      )}
 
       {/* Date Shift Simulator Bar */}
       <div className="ui-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
@@ -203,6 +282,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
             className="h-10 px-3 rounded-[10px] bg-[var(--surface-2)] border border-[var(--border)] text-xs font-medium text-[var(--text)] tabular-nums"
           />
           <button
+            type="button"
             onClick={handleReschedule}
             disabled={isRescheduling || newDate === event.date}
             className="btn-secondary h-10 text-xs px-3.5 disabled:opacity-40"
@@ -256,6 +336,12 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
                           </span>
                         </div>
 
+                        {t.description && (
+                          <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+                            {t.description}
+                          </p>
+                        )}
+
                         <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
                           <span className="font-medium">{t.category}</span>
                           <span className="tabular-nums font-mono">
@@ -263,35 +349,67 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
                           </span>
                         </div>
 
-                        {/* Status Shift Controls */}
-                        <div className="flex items-center justify-between pt-2 border-t border-[var(--border)] text-[11px]">
-                          {t.status !== "pending" && (
+                        {/* Status Shift & Delete Controls */}
+                        <div className="flex items-center justify-between pt-2 border-t border-[var(--border)] text-[11px] gap-2">
+                          {t.status !== "todo" && (
                             <button
+                              type="button"
+                              disabled={updatingTaskId === t.id}
                               onClick={() =>
                                 handleUpdateStatus(
                                   t.id,
-                                  t.status === "completed" ? "in_progress" : "pending"
+                                  t.status === "done" ? "in_progress" : "todo"
                                 )
                               }
-                              className="text-[var(--text-muted)] hover:text-[var(--text)] inline-flex items-center gap-1 font-semibold"
+                              className="text-[var(--text-muted)] hover:text-[var(--text)] inline-flex items-center gap-1 font-semibold disabled:opacity-50"
                             >
                               <ArrowLeft className="w-3 h-3" strokeWidth={1.75} />
                               <span>Back</span>
                             </button>
                           )}
                           <div className="flex-1" />
-                          {t.status !== "completed" && (
+                          {t.status !== "done" && (
                             <button
+                              type="button"
+                              disabled={updatingTaskId === t.id}
                               onClick={() =>
                                 handleUpdateStatus(
                                   t.id,
-                                  t.status === "pending" ? "in_progress" : "completed"
+                                  t.status === "todo" ? "in_progress" : "done"
                                 )
                               }
-                              className="text-[var(--primary-text)] hover:underline inline-flex items-center gap-1 font-semibold"
+                              className="text-[var(--primary-text)] hover:underline inline-flex items-center gap-1 font-semibold disabled:opacity-50"
                             >
                               <span>Advance</span>
                               <ArrowRight className="w-3 h-3" strokeWidth={1.75} />
+                            </button>
+                          )}
+                          {confirmDeleteId === t.id ? (
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                disabled={deletingTaskId === t.id}
+                                onClick={() => handleDeleteTask(t.id)}
+                                className="px-2 py-0.5 rounded bg-red-600 text-white text-[10px] font-semibold"
+                              >
+                                {deletingTaskId === t.id ? "..." : "Confirm"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteId(null)}
+                                className="px-1.5 py-0.5 rounded bg-[var(--surface)] text-[var(--text-muted)] text-[10px]"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              aria-label={`Delete ${t.title}`}
+                              onClick={() => setConfirmDeleteId(t.id)}
+                              className="p-1 rounded hover:bg-[var(--surface)] text-[var(--text-muted)] hover:text-red-500"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
                             </button>
                           )}
                         </div>
@@ -314,6 +432,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
                 <th className="py-3 px-3 font-semibold">Category</th>
                 <th className="py-3 px-3 font-semibold">Priority</th>
                 <th className="py-3 px-3 font-semibold text-right">Target Due Date</th>
+                <th className="py-3 px-3 font-semibold text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border)]">
@@ -324,15 +443,17 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
                 >
                   <td className="py-3.5 px-3">
                     <button
+                      type="button"
+                      disabled={updatingTaskId === t.id}
                       onClick={() =>
                         handleUpdateStatus(
                           t.id,
-                          t.status === "completed" ? "pending" : "completed"
+                          t.status === "done" ? "todo" : "done"
                         )
                       }
                       className="inline-flex items-center gap-1.5 font-semibold text-xs"
                     >
-                      {t.status === "completed" ? (
+                      {t.status === "done" ? (
                         <CheckCircle2 className="w-4 h-4 text-[var(--success)]" strokeWidth={1.75} />
                       ) : (
                         <Clock className="w-4 h-4 text-[var(--warning)]" strokeWidth={1.75} />
@@ -342,7 +463,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
                   </td>
 
                   <td className="py-3.5 px-3 font-semibold text-[var(--text)]">
-                    <span className={t.status === "completed" ? "line-through text-[var(--text-muted)]" : ""}>
+                    <span className={t.status === "done" ? "line-through text-[var(--text-muted)]" : ""}>
                       {t.title}
                     </span>
                   </td>
@@ -364,6 +485,37 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
                   <td className="py-3.5 px-3 text-right tabular-nums font-mono text-[var(--text)] font-semibold">
                     {t.due_date}
                   </td>
+
+                  <td className="py-3.5 px-3 text-right">
+                    {confirmDeleteId === t.id ? (
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={deletingTaskId === t.id}
+                          onClick={() => handleDeleteTask(t.id)}
+                          className="px-2 py-1 rounded bg-red-600 text-white text-[11px] font-semibold"
+                        >
+                          {deletingTaskId === t.id ? "..." : "Confirm"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="px-2 py-1 rounded bg-[var(--surface-2)] text-[var(--text-muted)] text-[11px]"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        aria-label={`Delete ${t.title}`}
+                        onClick={() => setConfirmDeleteId(t.id)}
+                        className="p-1.5 rounded-[8px] hover:bg-[var(--surface-2)] text-[var(--text-muted)] hover:text-red-500"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                      </button>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -380,6 +532,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
                 Add Milestone Task
               </h3>
               <button
+                type="button"
                 onClick={() => setIsAddModalOpen(false)}
                 className="text-[var(--text-muted)] hover:text-[var(--text)] p-1"
                 aria-label="Close modal"
@@ -396,9 +549,23 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
                 <input
                   type="text"
                   required
+                  minLength={2}
                   placeholder="e.g., Finalize mandap florals"
                   value={taskTitle}
                   onChange={(e) => setTaskTitle(e.target.value)}
+                  className="ui-input"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-[var(--text-muted)] block mb-2">
+                  Description (Optional)
+                </label>
+                <input
+                  type="text"
+                  placeholder="Scope, assignee, or vendor details"
+                  value={taskDescription}
+                  onChange={(e) => setTaskDescription(e.target.value)}
                   className="ui-input"
                 />
               </div>
@@ -451,6 +618,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
+                  disabled={isAdding}
                   className="btn-ghost"
                 >
                   Cancel

@@ -11,6 +11,10 @@ import {
   createBudgetItem,
   generateEventBudget,
 } from "../controllers/budgetController.js";
+import {
+  listEventTasks,
+  createTask,
+} from "../controllers/taskController.js";
 
 const router = Router();
 
@@ -25,5 +29,6 @@ router
 
 router.route("/:id/budget").get(getEventBudget).post(createBudgetItem);
 router.post("/:id/budget/generate", generateEventBudget);
+router.route("/:id/tasks").get(listEventTasks).post(createTask);
 
 export default router;

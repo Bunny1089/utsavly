@@ -51,7 +51,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   };
 
   const daysLeft = getDaysLeft(event.date);
-  const completedTasks = tasks.filter((t) => t.status === "completed").length;
+  const completedTasks = tasks.filter((t) => t.status === "done").length;
   const bookedVendors = vendors.filter((v) => v.status === "booked").length;
   const savedIdeas = ideas.filter((i) => i.saved).length;
 
@@ -255,12 +255,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   className="p-3 rounded-[10px] bg-[var(--surface-2)] border border-[var(--border)] flex items-center justify-between text-xs"
                 >
                   <div className="flex items-center gap-2.5 overflow-hidden">
-                    {t.status === "completed" ? (
+                    {t.status === "done" ? (
                       <CheckCircle2 className="w-4 h-4 text-[var(--success)] shrink-0" strokeWidth={1.75} />
                     ) : (
                       <Clock className="w-4 h-4 text-[var(--warning)] shrink-0" strokeWidth={1.75} />
                     )}
-                    <span className={`truncate font-medium ${t.status === "completed" ? "line-through text-[var(--text-muted)]" : "text-[var(--text)]"}`}>
+                    <span className={`truncate font-medium ${t.status === "done" ? "line-through text-[var(--text-muted)]" : "text-[var(--text)]"}`}>
                       {t.title}
                     </span>
                   </div>

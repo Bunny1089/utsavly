@@ -6,6 +6,7 @@ import mongoose from "mongoose";
 import { connectDB } from "./config/db.js";
 import eventRoutes from "./routes/eventRoutes.js";
 import budgetRoutes from "./routes/budgetRoutes.js";
+import taskRoutes from "./routes/taskRoutes.js";
 import { notFound } from "./middleware/notFound.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 
@@ -38,6 +39,7 @@ export function createApp() {
 
   app.use("/api/events", eventRoutes);
   app.use("/api/budget", budgetRoutes);
+  app.use("/api/tasks", taskRoutes);
 
   app.use(notFound);
   app.use(errorHandler);
