@@ -1,101 +1,265 @@
 # Utsavly — MERN Event Planning Studio
 
-**Utsavly** is a full-stack MERN (**MongoDB + Express + React + Node.js**) web application for planning Indian celebrations (**Weddings**, **Birthdays**, and **Community Festivals**).
+**Utsavly** is a full-stack event planning application designed for Indian celebrations, including weddings, birthdays and community festivals. It provides event management and budget tracking through a React frontend, Express REST API and MongoDB database.
+
+The project was migrated from a Python/FastAPI backend to the MERN stack as part of a Software Developer Intern practical assessment.
 
 ---
 
+## Table of Contents
+
+- [Overview](#overview)
+- [Tech Stack](#tech-stack)
+- [Implemented Features](#implemented-features)
+- [Application Architecture](#application-architecture)
+- [REST API](#rest-api)
+- [Installation and Setup](#installation-and-setup)
+- [Running the Application](#running-the-application)
+- [Testing and Verification](#testing-and-verification)
+- [Feature Status](#feature-status)
+- [Code0-Assisted Development](#code0-assisted-development)
+- [Browser QA Results](#browser-qa-results)
+- [Screenshots](#screenshots)
+- [Known Limitations](#known-limitations)
+
+---
+
+## Overview
+
+Utsavly helps users organize celebrations by managing event details and tracking planned versus actual expenses.
+
+The current MERN implementation focuses on two primary functional modules:
+
+1. **Event Management:** Create, view, update and delete celebration events.
+2. **Budget Management:** Manage expense categories, track spending and view budget summaries.
+
+The application uses MongoDB for persistent data storage and communicates through a RESTful Express API.
+
 ## Tech Stack
 
-- **Frontend:** React 19 + TypeScript + Vite + Tailwind CSS + Recharts + Lucide Icons
-- **Backend:** Node.js + Express.js + Zod (request validation)
-- **Database:** MongoDB (MongoDB Atlas or local MongoDB) + Mongoose ODM
+| Layer | Technologies |
+|---|---|
+| Frontend | React 19, TypeScript, Vite |
+| Styling | Tailwind CSS |
+| Charts and Icons | Recharts, Lucide Icons |
+| Backend | Node.js, Express.js |
+| Database | MongoDB Atlas / Local MongoDB |
+| ODM | Mongoose |
+| Validation | Zod |
+| Testing | Vitest, React Testing Library, MongoDB Memory Server |
+| Development Tools | VS Code, Code0 |
 
 ---
 
 ## Implemented Features
 
-- **Event Management (CRUD):**
-  - Create, list, view, update, and delete events (`wedding`, `birthday`, `community`) with MongoDB `ObjectId` identifiers.
-  - Cascade deletion of associated budget items when an event is deleted.
-  - Frontend Setup Wizard (`WizardModal`) and Event Switcher (`Header`) wired to the Express API.
-- **Budget Management (CRUD + Aggregation):**
-  - Create, read, update, and delete budget items linked to an `Event` via `event_id` (`ObjectId` ref).
-  - Live `BudgetOverview` aggregation (`planned_total`, `actual_total`, `contingency_amount`, `contingency_percentage`, `is_overspend`, and per-item `percentage`).
-  - Deterministic `Auto-Balance` budget split (`POST /api/events/:id/budget/generate`) and interactive `BudgetView` + `WhatIfSimulator` in the frontend.
-- **Validation & Error Handling:**
-  - Zod schema validation for event and budget payloads.
-  - `ObjectId` format validation (`400 Bad Request`), missing resource handling (`404 Not Found`), and centralised error middleware.
-- **Health Check:**
-  - `GET /api/health` reporting Express service status and live Mongoose connection state.
+### 1. Event Management — CRUD
+
+- Create wedding, birthday and community festival events.
+- Retrieve individual events and list all events.
+- Update existing event information.
+- Delete events with confirmation.
+- Use MongoDB ObjectId identifiers.
+- Automatically delete associated budget items when an event is deleted.
+- Create events through the Setup Wizard.
+- Switch between events using the Event Switcher.
+
+### 2. Budget Management — CRUD and Overview
+
+- Add budget items associated with an event.
+- Edit planned and actual spending.
+- Delete individual budget items.
+- Retrieve budget information for an event.
+- Calculate planned and actual totals.
+- Display contingency and overspending information.
+- Generate deterministic budget category allocations using Auto-Balance.
+- Provide an interactive Budget View and What-If Simulator.
+
+### 3. Validation and Error Handling
+
+- Zod validation for event and budget request payloads.
+- MongoDB ObjectId format validation.
+- Appropriate HTTP responses for invalid and missing resources.
+- Centralized Express error-handling middleware.
+- Separate handling for validation, database and routing errors.
+
+### 4. Database Persistence
+
+- MongoDB Atlas or local MongoDB connection.
+- Mongoose schemas and models.
+- Event-to-budget-item relationships using ObjectId references.
+- Persistent records across browser refreshes and backend restarts.
+
+### 5. Health Check
+
+`GET /api/health` reports the Express service status and MongoDB connection state.
 
 ---
 
-## Architecture
+## Application Architecture
+
+The project follows a modular backend architecture with separate routes, controllers, models, validators and middleware.
 
 ```text
-mern utsavly/
+utsavly/
+│
 ├── server/
 │   ├── config/
-│   │   └── db.js                  # Mongoose MongoDB connection helper
+│   │   └── db.js
+│   │
 │   ├── controllers/
-│   │   ├── eventController.js     # Event CRUD + cascade budget cleanup
-│   │   └── budgetController.js    # Budget CRUD, overview aggregation & auto-balance
+│   │   ├── eventController.js
+│   │   └── budgetController.js
+│   │
 │   ├── middleware/
-│   │   ├── errorHandler.js        # Centralised Zod, Mongoose & ApiError handler
-│   │   └── notFound.js            # 404 route handler
+│   │   ├── errorHandler.js
+│   │   └── notFound.js
+│   │
 │   ├── models/
-│   │   ├── Event.js               # Mongoose Event schema
-│   │   └── BudgetItem.js          # Mongoose BudgetItem schema (ref: Event)
+│   │   ├── Event.js
+│   │   └── BudgetItem.js
+│   │
 │   ├── routes/
-│   │   ├── eventRoutes.js         # /api/events routes
-│   │   └── budgetRoutes.js        # /api/budget routes
+│   │   ├── eventRoutes.js
+│   │   └── budgetRoutes.js
+│   │
 │   ├── validators/
-│   │   ├── eventValidator.js      # Zod schemas for Event payloads
-│   │   └── budgetValidator.js     # Zod schemas for BudgetItem payloads
+│   │   ├── eventValidator.js
+│   │   └── budgetValidator.js
+│   │
 │   ├── package.json
-│   └── server.js                  # Express app setup and server entrypoint
+│   └── server.js
+│
 ├── frontend/
 │   ├── src/
-│   │   ├── components/            # React UI views (Dashboard, Budget, Wizard, etc.)
-│   │   ├── services/api.ts        # Typed fetch client for Express API
-│   │   ├── types/index.ts         # TypeScript interfaces (string ObjectIds)
-│   │   └── tests/unit.test.ts     # Vitest unit tests
+│   │   ├── components/
+│   │   ├── services/
+│   │   │   └── api.ts
+│   │   ├── tests/
+│   │   │   ├── unit.test.ts
+│   │   │   └── crud.test.tsx
+│   │   └── types/
+│   │       └── index.ts
+│   │
 │   └── package.json
-├── .env.example                   # Environment variable template
+│
+├── docs/
+│   ├── screenshots/
+│   └── code0-evidence/
+│
+├── .env.example
 └── README.md
+```
+
+### Backend Request Flow
+
+```text
+React Frontend
+      |
+      v
+Typed API Client
+      |
+      v
+Express Routes
+      |
+      v
+Zod Validation
+      |
+      v
+Controllers
+      |
+      v
+Mongoose Models
+      |
+      v
+MongoDB Database
+      |
+      v
+JSON Response
+```
+
+### Database Relationships
+
+- An Event can have multiple BudgetItems.
+- Each BudgetItem references its parent Event through `event_id`.
+- Deleting an Event also removes its associated BudgetItems.
+
+---
+
+## REST API
+
+Base URL:
+
+```text
+http://localhost:5000/api
+```
+
+### Health
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/health` | Check Express and MongoDB status |
+
+### Events
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/events` | Retrieve all events |
+| POST | `/events` | Create an event |
+| GET | `/events/:id` | Retrieve one event |
+| PUT | `/events/:id` | Update an event |
+| PATCH | `/events/:id` | Partially update an event |
+| DELETE | `/events/:id` | Delete an event and associated budget items |
+
+### Budget
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/events/:id/budget` | Retrieve budget overview and items |
+| POST | `/events/:id/budget` | Create a budget item |
+| POST | `/events/:id/budget/generate` | Generate budget allocations |
+| PUT | `/budget/:id` | Update a budget item |
+| PATCH | `/budget/:id` | Partially update a budget item |
+| DELETE | `/budget/:id` | Delete a budget item |
+
+### Example Health Response
+
+```json
+{
+  "status": "ok",
+  "database": "connected"
+}
 ```
 
 ---
 
-## REST API Endpoints
-
-### Health
-- `GET /api/health` — Returns service health and MongoDB connection state (`connected`, `disconnected`, etc.).
-
-### Events
-- `GET /api/events` — List all events (sorted newest first).
-- `POST /api/events` — Create a new event (Zod-validated).
-- `GET /api/events/:id` — Retrieve a single event by `ObjectId`.
-- `PUT /api/events/:id` (`PATCH /api/events/:id` also supported) — Update an event.
-- `DELETE /api/events/:id` — Delete an event and its associated budget items.
-
-### Budget
-- `GET /api/events/:id/budget` — Get `BudgetOverview` and all `BudgetItem`s for an event.
-- `POST /api/events/:id/budget` — Create a budget item for an event.
-- `POST /api/events/:id/budget/generate` — Generate deterministic category splits summing to `total_budget`.
-- `PUT /api/budget/:id` (`PATCH /api/budget/:id` also supported) — Update a budget item.
-- `DELETE /api/budget/:id` — Delete a budget item.
-
----
-
-## Installation & Setup
+## Installation and Setup
 
 ### Prerequisites
-- Node.js (v20+ recommended) & npm
-- A MongoDB Atlas cluster URI or a local MongoDB instance
 
-### 1. Configure Environment Variables
-Copy `.env.example` to `server/.env` and set your MongoDB connection string:
+- Node.js 20 or later recommended.
+- npm.
+- MongoDB Atlas account or local MongoDB installation.
+- Git.
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/Bunny1089/utsavly.git
+cd utsavly
+```
+
+### 2. Configure Backend Environment
+
+Create a `.env` file inside the `server` directory.
+
+Copy the template:
+
+```bash
+cp .env.example server/.env
+```
+
+Configure the variables:
 
 ```env
 PORT=5000
@@ -104,20 +268,22 @@ CLIENT_URL=http://localhost:5173
 CORS_ORIGIN=http://localhost:5173
 ```
 
-Optionally, create `frontend/.env` if your backend runs on a non-default URL:
+For MongoDB Atlas, replace the local MongoDB URI with your own connection string.
 
-```env
-VITE_API_URL=http://localhost:5000
-```
+**Important:** Never commit your `.env` file or expose database credentials.
 
-### 2. Install Dependencies
+### 3. Install Dependencies
+
+Backend:
 
 ```bash
-# Backend
 cd server
 npm install
+```
 
-# Frontend
+Frontend:
+
+```bash
 cd ../frontend
 npm install
 ```
@@ -126,94 +292,214 @@ npm install
 
 ## Running the Application
 
-Start the Express backend and Vite frontend in separate terminals:
+Run the backend and frontend in separate terminals.
+
+### Terminal 1 — Express Backend
 
 ```bash
-# Terminal 1: Backend (http://localhost:5000)
 cd server
 npm run dev
 ```
 
+Backend:
+
+```text
+http://localhost:5000
+```
+
+### Terminal 2 — React Frontend
+
 ```bash
-# Terminal 2: Frontend (http://localhost:5173)
 cd frontend
 npm run dev
 ```
 
-Visit `http://localhost:5173` in your browser.
+Frontend:
+
+```text
+http://localhost:5173
+```
+
+Open the frontend URL in your browser.
 
 ---
 
-## Running Tests & Checks
+## Testing and Verification
+
+The project includes backend integration tests and frontend unit/component tests.
+
+### Backend Tests
 
 ```bash
-# Backend integration & persistence tests (Express + Mongoose + MongoMemoryServer)
 cd server
 npm test
+```
 
-# Frontend unit & component tests (Vitest)
-cd ../frontend
+The backend verification suite covers:
+
+- Health endpoint.
+- Event creation, retrieval, updating and deletion.
+- Budget item creation, retrieval, updating and deletion.
+- MongoDB persistence across server restarts.
+- Invalid ObjectId handling.
+- Missing resource handling.
+- Zod validation.
+- Unknown route handling.
+
+The backend verification uses MongoDB Memory Server for isolated database testing.
+
+### Frontend Tests
+
+```bash
+cd frontend
 npm test
+```
 
-# Frontend linter (oxlint)
+Frontend tests cover unit and component-level behaviour.
+
+### Lint
+
+```bash
 npm run lint
+```
 
-# Frontend production build (TypeScript + Vite)
+### Production Build
+
+```bash
 npm run build
 ```
 
----
+### Latest Recorded Verification Results
 
-## Known Limitations & Unmigrated Modules
+| Check | Result |
+|---|---|
+| Backend tests | Passed |
+| Frontend tests | 6/6 passed |
+| Frontend lint | 0 errors, 10 warnings |
+| TypeScript compilation | Passed |
+| Vite production build | Passed |
+| Security audit | Passed |
+| Screenshot links | 16/16 verified |
+| Browser QA | Core Event and Budget workflows passed |
 
-- **Unmigrated Optional Modules:** Timeline/Tasks, Vendors, Ideas, Health Score, and Planner Copilot endpoints from the original Python backend are not migrated to Express/MongoDB yet. Read operations in `frontend/src/services/api.ts` return safe empty/fallback states so the UI does not crash, while write actions in those tabs throw a descriptive error.
+These are the recorded results from the assessment verification run.
 
 ---
 
 ## Feature Status
 
-| Module | Status | Notes |
+The following table distinguishes the implemented MERN functionality from modules that have not yet been migrated.
+
+| Module | Status | Details |
 |---|---|---|
-| **Event CRUD** | Implemented (MERN) | Create, read, update (`PUT /api/events/:id`), delete (`DELETE /api/events/:id` with cascade budget cleanup), and Event Switcher persisted in MongoDB Atlas. |
-| **Budget CRUD & Overview** | Implemented (MERN) | Create (`POST /api/events/:id/budget`), edit (`PUT /api/budget/:id`), delete (`DELETE /api/budget/:id`), live totals, overspend detection, `Auto-Balance`, and `WhatIfSimulator`. |
-| **Validation & Health** | Implemented (MERN) | Zod request validation, `ObjectId` format checks, centralised error handling, and `GET /api/health`. |
-| **Timeline** | UI-Only (Unmigrated) | Renders empty Kanban/List state; `/api/events/:id/tasks` returns `404` (handled gracefully as `[]`). |
-| **Vendors** | UI-Only (Unmigrated) | Renders empty directory; `/api/events/:id/vendors` returns `404` (handled gracefully as `[]`). |
-| **Ideas** | UI-Only (Unmigrated) | Renders empty ideas view; `/api/events/:id/ideas` returns `404` (handled gracefully as `[]`). |
-| **Planner Copilot** | Fallback Only | Slide-over UI accepts prompts and returns a static fallback message; backend endpoint is not migrated. |
-| **Run Sheet** | Placeholder | Static placeholder card linking back to Milestone Timeline. |
+| Event Management | Implemented | Full Event CRUD using Express and MongoDB |
+| Budget Management | Implemented | Budget CRUD, overview and allocation functionality |
+| Validation | Implemented | Zod schemas and ObjectId validation |
+| Error Handling | Implemented | Centralized Express middleware |
+| Health Check | Implemented | Express and MongoDB connection status |
+| Timeline / Tasks | UI Only | Original backend functionality not migrated |
+| Vendors | UI Only | Original backend functionality not migrated |
+| Ideas | UI Only | Original backend functionality not migrated |
+| Planner Copilot | Fallback Only | Static fallback response; backend integration not migrated |
+| Health Score | Fallback | Original backend functionality not migrated |
+| Run Sheet | Placeholder | Static placeholder interface |
 
 ---
 
-## End-to-End Browser QA Results
+## Code0-Assisted Development
 
-Verified in Playwright Chromium against the running Express + MongoDB Atlas backend (`http://localhost:5000`) and React Vite frontend:
+Code0 was used during development as an AI-assisted coding and repository analysis tool.
 
-- **Health Check (`/api/health`):** Returned `200 OK` with `status: "ok"` and `database: "connected"` (MongoDB Atlas).
-- **Event CRUD:** Created `"Utsavly Assessment Demo"` via the Setup Wizard, verified Edit modal prefill, updated event details, and verified deletion with confirmation on a test event.
-- **Budget CRUD:** Added multiple budget items (`Venue & Catering`, `Floral & Decor`), edited actual spend, deleted a budget item with inline confirmation, and verified live Planned/Actual totals recalculation.
-- **Persistence:** Reloaded the browser after mutations and confirmed events and budget items persisted in MongoDB Atlas.
-- **Errors Observed:** `0` uncaught JavaScript page errors; expected `404 Not Found` console responses on unmigrated optional endpoints (`/tasks`, `/vendors`, `/ideas`, `/health`), handled gracefully by the frontend without crashing.
+Documented development activities included:
+
+1. **Event CRUD Architecture Analysis:** Reviewed the flow between React components, API services, Express routes, controllers and MongoDB models.
+2. **Mongoose Schema Review:** Examined Event and BudgetItem schemas, ObjectId references and relationships.
+3. **Validation and Error Handling Review:** Identified validation edge cases and potential API error-handling improvements.
+4. **Frontend Integration Analysis:** Reviewed API calls, component state updates, loading behaviour and mutation handling.
+5. **Backend Test Review:** Analysed existing test coverage and identified additional edge cases for testing.
+
+Code0 interaction screenshots and supporting evidence are available in:
+
+```text
+docs/code0-evidence/
+```
+
+The final implementation and test results were independently checked through the project's test commands and browser QA.
+
+---
+
+## Browser QA Results
+
+The application was tested using Playwright Chromium against the React frontend and Express backend connected to MongoDB Atlas.
+
+### Verified Workflows
+
+- Connected successfully to MongoDB Atlas.
+- Checked the backend health endpoint.
+- Created a demo event using the Setup Wizard.
+- Verified the event dashboard and Event Switcher.
+- Opened the event edit modal and checked its prefilled values.
+- Added multiple budget items.
+- Edited actual spending values.
+- Deleted a budget item.
+- Verified budget totals recalculated.
+- Refreshed the browser and confirmed persisted records remained available.
+
+### Observed Results
+
+- Zero uncaught JavaScript page errors during the reported walkthrough.
+- Core Event and Budget workflows completed successfully.
+- Unmigrated optional modules returned expected 404 responses and used frontend fallback behaviour.
 
 ---
 
 ## Application Screenshots
 
-All browser screenshots are stored in `docs/screenshots/`:
+Screenshots from the browser QA walkthrough are available in `docs/screenshots/`.
 
-- [01-dashboard.png](docs/screenshots/01-dashboard.png) — Main dashboard view
-- [02-event-details.png](docs/screenshots/02-event-details.png) — Created event details on dashboard
-- [03-edit-event.png](docs/screenshots/03-edit-event.png) — Event edit modal (`Edit Celebration`)
-- [04-budget-items.png](docs/screenshots/04-budget-items.png) — Budget page with multiple items
-- [05-budget-total.png](docs/screenshots/05-budget-total.png) — Budget totals and allocation cards
-- [06-crud-controls.png](docs/screenshots/06-crud-controls.png) — Event & budget CRUD controls with inline delete confirmation
-- [07-budget-item-deleted.png](docs/screenshots/07-budget-item-deleted.png) — Budget state after deleting an item
-- [08-event-deleted.png](docs/screenshots/08-event-deleted.png) — Post-deletion state after removing a test event
-- [09-new-event-form.png](docs/screenshots/09-new-event-form.png) — Setup Wizard filled with `Utsavly Assessment Demo`
-- [10-demo-event-dashboard.png](docs/screenshots/10-demo-event-dashboard.png) — Dashboard after creating `Utsavly Assessment Demo`
-- [11-budget-management.png](docs/screenshots/11-budget-management.png) — Budget management with `Venue & Catering` and `Floral & Decor`
-- [12-timeline.png](docs/screenshots/12-timeline.png) — Milestone Timeline (UI-only / unmigrated)
-- [13-vendors.png](docs/screenshots/13-vendors.png) — Vendor Directory (UI-only / unmigrated)
-- [14-ideas.png](docs/screenshots/14-ideas.png) — Personalized Ideas (UI-only / unmigrated)
-- [15-copilot.png](docs/screenshots/15-copilot.png) — Planner Copilot slide-over (fallback)
-- [16-run-sheet.png](docs/screenshots/16-run-sheet.png) — Day-of Run Sheet (placeholder)
+| Screenshot | Description |
+|---|---|
+| [01 — Dashboard](docs/screenshots/01-dashboard.png) | Main application dashboard |
+| [02 — Event Details](docs/screenshots/02-event-details.png) | Created event details |
+| [03 — Edit Event](docs/screenshots/03-edit-event.png) | Event editing modal |
+| [04 — Budget Items](docs/screenshots/04-budget-items.png) | Budget items |
+| [05 — Budget Totals](docs/screenshots/05-budget-total.png) | Budget overview |
+| [06 — CRUD Controls](docs/screenshots/06-crud-controls.png) | Event and budget CRUD controls |
+| [07 — Budget Deletion](docs/screenshots/07-budget-item-deleted.png) | Budget after deletion |
+| [08 — Event Deletion](docs/screenshots/08-event-deleted.png) | Event deletion result |
+| [09 — New Event Form](docs/screenshots/09-new-event-form.png) | Setup Wizard |
+| [10 — Demo Dashboard](docs/screenshots/10-demo-event-dashboard.png) | Demo event dashboard |
+| [11 — Budget Management](docs/screenshots/11-budget-management.png) | Budget management view |
+| [12 — Timeline](docs/screenshots/12-timeline.png) | Timeline interface |
+| [13 — Vendors](docs/screenshots/13-vendors.png) | Vendor interface |
+| [14 — Ideas](docs/screenshots/14-ideas.png) | Ideas interface |
+| [15 — Copilot](docs/screenshots/15-copilot.png) | Planner Copilot fallback |
+| [16 — Run Sheet](docs/screenshots/16-run-sheet.png) | Run Sheet placeholder |
+
+---
+
+## Known Limitations
+
+The current MERN migration prioritizes Event and Budget Management.
+
+The following original modules have not yet been migrated to Express and MongoDB:
+
+- Timeline and Tasks.
+- Vendors.
+- Ideas.
+- Health Score.
+- Planner Copilot.
+
+Some read operations use safe empty or fallback states to prevent the frontend from crashing. Write operations in unsupported modules are not fully functional.
+
+These limitations are documented to distinguish the current implementation from the original application's feature set.
+
+---
+
+## Project Information
+
+**Project:** Utsavly — MERN Event Planning Studio  
+**Repository:** [github.com/Bunny1089/utsavly](https://github.com/Bunny1089/utsavly)  
+**Primary Stack:** MongoDB, Express.js, React, Node.js  
+**Focus:** Full-stack development, REST API integration, database modelling, validation and testing.
+
