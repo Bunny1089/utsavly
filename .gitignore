@@ -23,6 +23,7 @@ __pycache__/
 # Build artifacts & Audit reports
 dist/
 build/
+coverage/
 .tempmediaStorage/
 lighthouse_report.json
 lh_desktop.json
