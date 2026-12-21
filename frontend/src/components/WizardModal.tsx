@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { X, Sparkles, Save, AlertCircle } from "lucide-react";
 import type { Event, EventType } from "../types";
 
@@ -29,43 +29,19 @@ export const WizardModal: React.FC<WizardModalProps> = ({
 }) => {
   const isEditMode = Boolean(initialEvent);
 
-  const [eventType, setEventType] = useState<EventType>("wedding");
-  const [title, setTitle] = useState("");
-  const [date, setDate] = useState("2026-11-28");
-  const [city, setCity] = useState("Jaipur");
-  const [guestCount, setGuestCount] = useState(250);
-  const [totalBudget, setTotalBudget] = useState(1500000);
-  const [theme, setTheme] = useState("Royal Heritage Elegance");
-  const [culture, setCulture] = useState("North Indian Hindu");
-  const [priorities, setPriorities] = useState<string[]>(["Gourmet Catering", "Photography"]);
+  const [eventType, setEventType] = useState<EventType>(initialEvent?.type ?? "wedding");
+  const [title, setTitle] = useState(initialEvent?.title ?? "");
+  const [date, setDate] = useState(initialEvent?.date ?? "2026-11-28");
+  const [city, setCity] = useState(initialEvent?.city ?? "Jaipur");
+  const [guestCount, setGuestCount] = useState(initialEvent?.guest_count ?? 250);
+  const [totalBudget, setTotalBudget] = useState(initialEvent?.total_budget ?? 1500000);
+  const [theme, setTheme] = useState(initialEvent?.theme ?? "Royal Heritage Elegance");
+  const [culture, setCulture] = useState(initialEvent?.culture ?? "North Indian Hindu");
+  const [priorities, setPriorities] = useState<string[]>(
+    initialEvent?.priorities ?? ["Gourmet Catering", "Photography"]
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    setErrorMsg(null);
-    if (initialEvent) {
-      setEventType(initialEvent.type);
-      setTitle(initialEvent.title);
-      setDate(initialEvent.date);
-      setCity(initialEvent.city);
-      setGuestCount(initialEvent.guest_count);
-      setTotalBudget(initialEvent.total_budget);
-      setTheme(initialEvent.theme || "");
-      setCulture(initialEvent.culture || "");
-      setPriorities(initialEvent.priorities || []);
-    } else {
-      setEventType("wedding");
-      setTitle("");
-      setDate("2026-11-28");
-      setCity("Jaipur");
-      setGuestCount(250);
-      setTotalBudget(1500000);
-      setTheme("Royal Heritage Elegance");
-      setCulture("North Indian Hindu");
-      setPriorities(["Gourmet Catering", "Photography"]);
-    }
-  }, [isOpen, initialEvent]);
 
   if (!isOpen) return null;
 

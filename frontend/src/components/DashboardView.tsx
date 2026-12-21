@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   PieChart as RechartsPie,
   Pie,
@@ -40,10 +40,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onNavigateTab,
   onOpenCopilot
 }) => {
+  const [nowMs] = useState(() => Date.now());
   const getDaysLeft = (dateStr: string) => {
     try {
       const target = new Date(dateStr);
-      const diff = Math.ceil((target.getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
+      const diff = Math.ceil((target.getTime() - nowMs) / (1000 * 60 * 60 * 24));
       return diff > 0 ? diff : 0;
     } catch {
       return 0;

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import { SlidersHorizontal, RotateCcw, Check, TrendingUp, TrendingDown, Sparkles } from "lucide-react";
 import type { BudgetOverview, Event } from "../types";
 import { api } from "../services/api";
@@ -14,25 +14,24 @@ export const WhatIfSimulator: React.FC<WhatIfSimulatorProps> = ({
   budget,
   onRefresh
 }) => {
-  const [simulatedAmounts, setSimulatedAmounts] = useState<Record<string, number>>({});
+  const [overrides, setOverrides] = useState<Record<string, number>>({});
   const [isApplying, setIsApplying] = useState(false);
   const [appliedSuccess, setAppliedSuccess] = useState(false);
 
-  // Initialize simulated amounts from baseline budget
-  useEffect(() => {
+  const simulatedAmounts = useMemo(() => {
+    const map: Record<string, number> = {};
     if (budget) {
-      const initial: Record<string, number> = {};
       budget.items.forEach((item) => {
-        initial[item.id] = item.planned;
+        map[item.id] = overrides[item.id] !== undefined ? overrides[item.id] : item.planned;
       });
-      setSimulatedAmounts(initial);
     }
-  }, [budget]);
+    return map;
+  }, [budget, overrides]);
 
   if (!budget) return null;
 
   const handleSliderChange = (itemId: string, newVal: number) => {
-    setSimulatedAmounts((prev) => ({
+    setOverrides((prev) => ({
       ...prev,
       [itemId]: newVal
     }));
@@ -40,11 +39,7 @@ export const WhatIfSimulator: React.FC<WhatIfSimulatorProps> = ({
   };
 
   const handleReset = () => {
-    const initial: Record<string, number> = {};
-    budget.items.forEach((item) => {
-      initial[item.id] = item.planned;
-    });
-    setSimulatedAmounts(initial);
+    setOverrides({});
     setAppliedSuccess(false);
   };
 

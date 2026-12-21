@@ -7,6 +7,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
+    "lint": "node --check server.js config/db.js models/Event.js models/BudgetItem.js models/Task.js controllers/eventController.js controllers/budgetController.js controllers/taskController.js routes/eventRoutes.js routes/budgetRoutes.js routes/taskRoutes.js validators/eventValidator.js validators/budgetValidator.js validators/taskValidator.js middleware/errorHandler.js middleware/notFound.js",
     "test": "node verify_mern.mjs"
   },
   "dependencies": {

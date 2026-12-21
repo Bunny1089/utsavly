@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Navbar } from "./components/Navbar";
 import { Header } from "./components/Header";
 import { WizardModal } from "./components/WizardModal";
@@ -55,47 +55,50 @@ export function App() {
 
   // Show "Waking up the server..." state if first request takes longer than 3 seconds
   useEffect(() => {
-    let timer: any = null;
-    if (loading) {
-      timer = setTimeout(() => {
-        setIsWakingServer(true);
-      }, 3000);
-    } else {
-      setIsWakingServer(false);
-    }
-    return () => {
-      if (timer) clearTimeout(timer);
-    };
+    if (!loading) return;
+    const timer = setTimeout(() => {
+      setIsWakingServer(true);
+    }, 3000);
+    return () => clearTimeout(timer);
   }, [loading]);
 
+  const showWakingBanner = loading && isWakingServer;
+
   // Load events on mount with automatic retry while server boots
-  const loadEvents = async (retries = 3) => {
-    try {
-      setLoadError(null);
-      const data = await api.getEvents();
-      setEvents(data);
-      if (data.length > 0 && !activeEvent) {
-        setActiveEvent(data[0]);
-      }
-      setLoading(false);
-    } catch (err) {
-      console.warn("Error loading events (server may be waking up):", err);
-      if (retries > 0) {
-        setTimeout(() => loadEvents(retries - 1), 3000);
-      } else {
-        setLoadError("Unable to reach the server. It may still be booting.");
+  const loadEvents = useCallback(async (retries = 3) => {
+    for (let attempt = 0; attempt <= retries; attempt += 1) {
+      try {
+        setLoadError(null);
+        const data = await api.getEvents();
+        setEvents(data);
+        setActiveEvent((prev) => prev || (data.length > 0 ? data[0] : null));
         setLoading(false);
+        return;
+      } catch (err) {
+        console.warn("Error loading events (server may be waking up):", err);
+        if (attempt < retries) {
+          await new Promise((resolve) => setTimeout(resolve, 3000));
+        } else {
+          setLoadError("Unable to reach the server. It may still be booting.");
+          setLoading(false);
+        }
       }
     }
-  };
-
-  useEffect(() => {
-    loadEvents();
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    const init = async () => {
+      if (!cancelled) await loadEvents();
+    };
+    void init();
+    return () => {
+      cancelled = true;
+    };
+  }, [loadEvents]);
 
   // Fetch implemented pillar data (Budget & Tasks) when active event changes
-  const loadActiveEventData = async () => {
+  const loadActiveEventData = useCallback(async () => {
     if (!activeEvent) return;
     try {
       const [bData, tData] = await Promise.all([
@@ -110,11 +113,18 @@ export function App() {
     } catch (e) {
       console.warn("Could not load event details:", e);
     }
-  };
+  }, [activeEvent]);
 
   useEffect(() => {
-    loadActiveEventData();
-  }, [activeEvent]);
+    let cancelled = false;
+    const sync = async () => {
+      if (!cancelled) await loadActiveEventData();
+    };
+    void sync();
+    return () => {
+      cancelled = true;
+    };
+  }, [loadActiveEventData]);
 
   const handleCreateEvent = async (eventData: Omit<Event, "id">) => {
     const created = await api.createEvent(eventData);
@@ -267,9 +277,9 @@ export function App() {
           ) : loading ? (
             <div className="flex flex-col items-center justify-center py-12 px-4 space-y-4">
               <SkeletonLoader
-                label={isWakingServer ? "Waking up the server... (Free tier instance spinning up)" : "Loading Utsavly Event Studio..."}
+                label={showWakingBanner ? "Waking up the server... (Free tier instance spinning up)" : "Loading Utsavly Event Studio..."}
               />
-              {isWakingServer && (
+              {showWakingBanner && (
                 <div
                   role="status"
                   aria-live="polite"
@@ -399,6 +409,7 @@ export function App() {
 
       {/* Setup / Edit Wizard Modal */}
       <WizardModal
+        key={editingEvent?.id ?? (isWizardOpen ? "new" : "closed")}
         isOpen={isWizardOpen}
         initialEvent={editingEvent}
         onClose={() => {
